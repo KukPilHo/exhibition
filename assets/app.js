@@ -40,9 +40,14 @@ async function renderHome() {
     return;
   }
   const people = initPeople(data);
-  if (API_BASE) fetch(`${API_BASE}/wake`, { cache: "no-store" }).catch(() => {}); // 생성 서버 깨우기
   initToday(data, days.lines, people);
-  if (API_BASE) renderGallery(days.lines);
+  if (API_BASE) {
+    renderSeats(); // 첫 요청이 쉬고 있던 생성 서버를 깨운다
+    renderGallery(days.lines).then(() => {
+      if (location.hash === "#gallery") document.getElementById("gallery").scrollIntoView();
+    });
+    setInterval(() => { if (!document.hidden) renderGallery(days.lines, false); }, 60000); // 새로 완성된 영상을 자동으로 건다
+  }
   try {
     const txt = await (await fetch(data.curatorDay.textFile, { cache: "no-cache" })).text();
     const paras = txt.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
@@ -227,7 +232,7 @@ function hashStr(s) {
 function matchDay(rec, lines) {
   const bucket = bucketOf(rec.hour);
   const places = pick(PLACE, rec.place);
-  const worries = pick(WORRY, `${rec.worry} ${rec.place}`);
+  const worries = pick(WORRY, `${rec.worry} ${rec.place} ${rec.doing || ""}`);
   const items = pick(ITEM, rec.hold);
   const scored = lines.map((l) => {
     let s = 0;
@@ -252,7 +257,7 @@ function matchDay(rec, lines) {
   });
   const best = Math.max(...scored.map((x) => x.s));
   const top = scored.filter((x) => x.s === best);
-  const seed = hashStr(`${rec.date}|${rec.time}|${rec.place}|${rec.hold}|${rec.worry}`);
+  const seed = hashStr(`${rec.date}|${rec.time}|${rec.place}|${rec.doing || ""}|${rec.hold}|${rec.worry}`);
   const chosen = top[seed % top.length];
   return { line: chosen.l, why: chosen.why.length ? chosen.why : ["오늘과 가장 가까운 시간대"] };
 }
@@ -262,9 +267,7 @@ function initToday(data, lines, people) {
   const out = document.getElementById("day-result");
   const err = document.getElementById("form-error");
   const $ = (id) => document.getElementById(id);
-  const KEY = "exhibit20s.days.v1";
-  const loadMine = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
-  const saveMine = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 30))); return true; } catch (e) { return false; } };
+  const loadMine = readMine, saveMine = writeMine;
   let current = null;
 
   // 기본값: 오늘 날짜(2026년 안에서)와 지금 시각
@@ -279,8 +282,9 @@ function initToday(data, lines, people) {
 
   function cardHTML(rec, l) {
     const w = data.works.find((x) => x.id === l.work);
-    const me = [`${rec.dateText} ${rec.timeText}`, rec.place, rec.hold].filter(Boolean).join(" | ");
-    return `<div class="card-ex result" id="the-card">
+    const me = [`${rec.dateText} ${rec.timeText}`, rec.place, rec.doing, rec.hold].filter(Boolean).join(" | ");
+    return `<div class="video-status" id="video-status" hidden></div>
+      <div class="card-ex result" id="the-card">
         <p class="eyebrow">2026년 나의 하루</p>
         <p class="me">${esc(me)}</p>
         ${rec.worry ? `<p class="me-worry">마음에 걸린 일: ${esc(rec.worry)}</p>` : ""}
@@ -299,8 +303,7 @@ function initToday(data, lines, people) {
         ${w && w.video ? `<button class="btn" type="button" data-act="watch" data-id="${esc(w.id)}">${esc(l.person)}의 하루 영상 보기</button>` : ""}
         <button class="btn ghost" type="button" data-act="again">다시 적기</button>
       </div>
-      <p class="note" id="saved-note">${rec.stored ? "이 카드는 이 휴대폰에 저장되었습니다. 아래 목록에서 다시 볼 수 있습니다." : ""}</p>
-      <div class="video-status" id="video-status" hidden></div>`;
+      <p class="note" id="saved-note">${rec.stored ? "이 카드는 이 휴대폰에 저장되었습니다. 아래 목록에서 다시 볼 수 있습니다." : ""}</p>`;
   }
 
   function show(rec) {
@@ -324,51 +327,51 @@ function initToday(data, lines, people) {
     box.hidden = false;
     if (v.status === "done" && v.video_url) {
       box.innerHTML = `<p class="eyebrow">나의 하루 영상${v.dry_run ? " (시험 영상)" : ""}</p>
-        <div class="vclip"><video src="${esc(v.video_url)}" controls playsinline preload="metadata"></video><span class="ai-badge">AI 재현</span></div>
-        <p class="vclip-cap"><strong>2026 | ${esc(rec.timeText)} | ${esc(rec.place)}</strong>${rec.hold ? `<br>손에 든 것: ${esc(rec.hold)}` : ""}${rec.worry ? `<br>마음에 걸린 일: ${esc(rec.worry)}` : ""}</p>
-        <p class="note">영상 속 인물은 적은 문장을 바탕으로 한 AI 재현입니다.</p>`;
+        <div class="vclip"><video src="${esc(v.video_url)}" poster="${esc(posterOf(v.video_url))}" controls playsinline loop muted autoplay preload="metadata"></video><span class="ai-badge">AI 재현</span></div>
+        <p class="vs-line">${v.public ? "오늘의 하루들에 걸렸습니다." : "공개하지 않은 영상입니다. 주소를 아는 사람만 볼 수 있습니다."}</p>
+        <div class="result-actions"><a class="btn primary" href="day.html#${esc(v.id)}">내 영상 페이지 열기</a><button class="btn" type="button" data-act="share">주소 보내기</button></div>
+        <p class="note" id="share-note" role="status"></p>`;
       return;
     }
-    box.innerHTML = `<p class="vs-line">${esc(VIDEO_TEXT(v))}</p>`;
+    const retry = ["failed", "offline", "no_appearance"].includes(v.status) || (v.status === "rejected");
+    box.innerHTML = `<p class="eyebrow">나의 하루 영상</p>${trackHTML(v)}${retry ? '<div class="result-actions"><button class="btn" type="button" data-act="again">고쳐서 다시 적기</button></div>' : ""}`;
   }
-  async function pollVideo(rec) {
-    let tries = 0;
-    while (rec.video && ["queued", "approved", "running"].includes(rec.video.status) && tries < 240) {
-      await new Promise((r) => setTimeout(r, 30000));
-      tries++;
-      try {
-        const s = await (await fetch(`${API_BASE}/status/${rec.video.id}`, { cache: "no-store" })).json();
-        rec.video = { ...rec.video, ...s };
-        updateMine(rec);
-        renderVideoStatus(rec);
-      } catch (e) { /* 서버가 잠깐 자는 중이면 다음 확인에서 다시 */ }
-    }
+  const polling = new Set();
+  function pollVideo(rec) {
+    if (!rec.video || !rec.video.id || polling.has(rec.video.id)) return;
+    polling.add(rec.video.id);
+    pollStatus(rec.video.id, (v) => {
+      rec.video = { ...rec.video, ...v };
+      renderVideoStatus(rec);
+      if (!BUSY.includes(v.status)) {
+        polling.delete(rec.video.id);
+        renderMine();
+        renderSeats();
+        renderGallery(lines, false);
+      }
+    });
   }
   async function requestVideo(rec) {
     if (!API_BASE) return;
-    if (!rec.appearance) { rec.video = { status: "no_appearance" }; updateMine(rec); renderVideoStatus(rec); return; }
-    rec.video = { status: "sending" };
-    renderVideoStatus(rec);
-    const body = JSON.stringify({ device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_time: rec.time,
-      place: rec.place, holding: rec.hold, worry: rec.worry, line_id: rec.lineId, consent_public: !!rec.consent });
-    for (let i = 0; i < 7; i++) { // 서버가 자고 있으면 약 1분 걸려 깨어난다
+    const set = (v) => { rec.video = v; updateMine(rec); renderVideoStatus(rec); };
+    if (!rec.appearance) return set({ status: "no_appearance" });
+    set({ status: "sending" });
+    const body = { device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_date: rec.date, day_time: rec.time,
+      place: rec.place, doing: rec.doing, holding: rec.hold, worry: rec.worry, line_id: rec.lineId, consent_public: !!rec.consent };
+    for (let i = 0; i < 9; i++) { // 서버가 쉬고 있으면 약 1분 걸려 깨어난다
       try {
-        const r = await fetch(`${API_BASE}/requests`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
-        if (r.ok) {
-          rec.video = await r.json();
-          updateMine(rec);
-          renderVideoStatus(rec);
-          pollVideo(rec);
-          return;
-        }
-      } catch (e) { /* 깨어나는 중 */ }
-      rec.video = { status: "waking" };
-      renderVideoStatus(rec);
-      await new Promise((r) => setTimeout(r, 10000));
+        set(await api("/requests", body));
+        renderMine();
+        renderSeats();
+        pollVideo(rec);
+        return;
+      } catch (e) {
+        if (e.status && e.status < 500) return set({ status: "rejected", reason: "invalid" });
+      }
+      set({ status: "waking" });
+      await wait(8000);
     }
-    rec.video = { status: "offline" };
-    updateMine(rec);
-    renderVideoStatus(rec);
+    set({ status: "offline" });
   }
 
   function renderMine() {
@@ -380,6 +383,7 @@ function initToday(data, lines, people) {
       const l = lines.find((x) => x.id === r.lineId);
       return `<div class="mine-item">
         <button type="button" class="mine-open" data-rid="${r.id}"><strong>${esc(r.dateText)} ${esc(r.timeText)}</strong>${esc(r.place)}${l ? ` -> ${esc(l.person)}, ${esc(l.year)}` : ""}</button>
+        ${r.video && r.video.status === "done" ? `<a class="mine-video" href="day.html#${esc(r.video.id)}">영상</a>` : ""}
         <button type="button" class="mine-del" data-rid="${r.id}">지우기</button></div>`;
     }).join("");
   }
@@ -391,6 +395,7 @@ function initToday(data, lines, people) {
       date: $("d-date").value,
       time: $("d-time").value,
       place: scrub($("d-place").value),
+      doing: scrub($("d-doing").value),
       hold: scrub($("d-hold").value),
       worry: scrub($("d-worry").value),
       age: parseInt($("d-age").value, 10) || null,
@@ -414,8 +419,8 @@ function initToday(data, lines, people) {
     rec.stored = saveMine(list);
     show(rec);
     renderMine();
-    out.scrollIntoView({ behavior: "smooth", block: "start" });
     requestVideo(rec);
+    out.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   out.addEventListener("click", async (e) => {
@@ -428,6 +433,8 @@ function initToday(data, lines, people) {
       b.disabled = false;
     } else if (b.dataset.act === "watch") {
       people.watch(b.dataset.id);
+    } else if (b.dataset.act === "share") {
+      shareDay(current.rec.video.id, $("share-note"));
     } else if (b.dataset.act === "again") {
       form.scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(() => $("d-place").focus({ preventScroll: true }), 400);
@@ -447,7 +454,7 @@ function initToday(data, lines, people) {
       const r = list.find((x) => x.id === id);
       if (r) {
         r.stored = true; show(r); out.scrollIntoView({ behavior: "smooth", block: "start" });
-        if (r.video && ["queued", "approved", "running"].includes(r.video.status)) pollVideo(r);
+        if (r.video && BUSY.includes(r.video.status)) pollVideo(r);
       }
     }
   });
@@ -455,30 +462,16 @@ function initToday(data, lines, people) {
   if (API_BASE) {
     $("row-appearance").hidden = false;
     $("row-consent").hidden = false;
-    $("privacy-note").textContent = "이름과 연락처는 받지 않습니다. 카드는 이 휴대폰 안에서 만들고, 영상 요청에는 나의 모습과 하루 문장만 생성 서버로 보냅니다. 공개에 동의하지 않은 영상은 오늘의 하루들에 올리지 않습니다.";
+    $("privacy-note").textContent = "이름, 연락처, 사진은 받지 않습니다. 영상을 만들 때 나의 모습, 있던 곳, 하던 일, 손에 든 것을 AI 영상 서비스(힉스필드)로 보냅니다. 마음에 걸린 일은 보내지 않고 영상의 분위기를 고르는 데만 씁니다. 나의 모습과 마음에 걸린 일은 공개하지 않습니다. 영상은 내 영상 페이지에서 언제든 공개를 끄거나 지울 수 있습니다.";
     const c = new URLSearchParams(location.search).get("code");
     if (c) { try { localStorage.setItem("exhibit20s.code", c); } catch (e) {} }
     // 화면을 다시 열었을 때 진행 중이던 영상 확인을 이어서
-    loadMine().filter((r) => r.video && ["queued", "approved", "running"].includes(r.video.status)).slice(0, 3).forEach(pollVideo);
+    const going = loadMine().filter((r) => r.video && r.video.id && BUSY.includes(r.video.status));
+    if (going[0]) show(going[0]);
+    going.slice(0, 3).forEach(pollVideo);
   }
   renderMine();
 }
-
-const VIDEO_TEXT = (v) => ({
-  sending: "영상 요청을 보내는 중입니다.",
-  waking: "생성 서버를 깨우는 중입니다. 1분쯤 걸릴 수 있습니다.",
-  queued: `영상 요청을 받았습니다. 기획자 확인 뒤 만들어집니다. 앞에 ${v.position || 0}건이 있습니다.`,
-  approved: `영상을 기다리는 중입니다. 앞에 ${v.position || 0}건이 있습니다. 이 화면을 닫아도 다시 열면 이어서 보입니다.`,
-  running: "지금 영상을 만드는 중입니다. 몇 분 걸릴 수 있습니다. 이 화면을 닫아도 다시 열면 이어서 보입니다.",
-  failed: "영상을 만들지 못했습니다. 카드는 그대로 남습니다.",
-  rejected: v.reason === "banned_word" ? "적은 문장 가운데 영상으로 만들 수 없는 표현이 있어 카드만 발급했습니다." : "나의 모습과 있던 곳을 적어야 영상이 만들어집니다.",
-  capped: "오늘 만들 수 있는 영상이 모두 찼습니다. 카드는 그대로 남습니다.",
-  closed: "이번 전시에서 만들 수 있는 영상이 모두 찼습니다. 카드는 그대로 남고, 다른 관람객의 하루는 아래 오늘의 하루들에서 볼 수 있습니다.",
-  already: "이 휴대폰으로는 이미 영상을 요청했습니다.",
-  no_code: "영상은 전시장 QR로 들어왔을 때만 만들어집니다. 카드는 그대로 남습니다.",
-  no_appearance: "나의 모습을 적으면 영상도 함께 만들어집니다.",
-  offline: "생성 서버에 연결하지 못했습니다. 카드는 그대로 남습니다.",
-}[v.status] || "");
 
 function deviceId() {
   try {
@@ -494,26 +487,12 @@ function entryCode() {
   try { return localStorage.getItem("exhibit20s.code") || ""; } catch (e) { return ""; }
 }
 
-async function renderGallery(lines) {
-  try {
-    const list = await (await fetch(`${API_BASE}/gallery`, { cache: "no-store" })).json();
-    if (!Array.isArray(list) || !list.length) return;
-    const t = (v) => { const [h, m] = String(v).split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(m).padStart(2, "0")}`; };
-    document.getElementById("gallery-grid").innerHTML = list.map((g) => {
-      const l = lines.find((x) => x.id === g.line_id);
-      return `<figure class="g-item"><div class="vclip"><video src="${esc(g.video_url)}" poster="${esc(String(g.video_url).replace(/\.mp4$/, ".jpg"))}" controls playsinline preload="none"></video><span class="ai-badge">AI 재현</span></div>
-        <figcaption><strong>2026 | ${esc(t(g.day_time))}</strong><br>${esc(g.place)}${l ? `<br>가장 가까운 하루: ${esc(l.person)}, ${esc(l.year)}` : ""}</figcaption></figure>`;
-    }).join("");
-    document.getElementById("gallery").hidden = false;
-  } catch (e) { /* 서버가 자는 중이면 비워 둔다 */ }
-}
-
 /* 원문 카드를 1080x1350 이미지로 그려 저장(공유) */
 async function saveCardImage(rec, l) {
   const W = 1080, H = 1350, X = 84, MAXW = W - X * 2;
   const SERIF = '"Noto Serif KR", serif';
   const SANS = '"Noto Sans KR", sans-serif';
-  const me = [`${rec.dateText} ${rec.timeText}`, rec.place, rec.hold].filter(Boolean).join(" | ");
+  const me = [`${rec.dateText} ${rec.timeText}`, rec.place, rec.doing, rec.hold].filter(Boolean).join(" | ");
   const who = `${l.year} ${l.book} ${l.person}, ${l.ageText}`;
   const texts = [me, rec.worry ? `마음에 걸린 일: ${rec.worry}` : "", who, l.where, l.quote, l.src, rec.why.join(", "), l.diff, `근거: ${l.diffSrc}`,
     "그들도 우리와 같은 나이였다", "2026년 나의 하루", "가장 가까운 하루", "닮은 점", "다른 조건", location.host].join(" ");
@@ -654,27 +633,35 @@ async function renderWork() {
 }
 
 /* ---------------- 상영관 ---------------- */
+// 장별 영상을 차례로 틀고, 한 바퀴 끝에 관람객의 하루들을 붙인다.
+// 새로 등록된 관람객 영상은 지금 나오는 장이 끝나면 바로 한 번 먼저 튼다.
 async function renderPlay() {
-  const data = await loadData();
+  const [data, days] = await Promise.all([loadData(), loadJSON("data/days.json")]);
+  const $ = (id) => document.getElementById(id);
+  const code = new URLSearchParams(location.search).get("code");
+  if (code) { try { localStorage.setItem("exhibit20s.code", code); } catch (e) { /* 저장 못 하면 QR에 코드가 빠진다 */ } }
   const base = data.works.filter((w) => w.video);
-  let items = base;
-  // 루프 끝에 공개 동의한 관람객 영상(오늘의 하루들)을 붙인다. 한 바퀴마다 새로 받아 온다.
-  const refresh = async () => {
+  const LOOP = 12;           // 한 바퀴 끝에 붙이는 관람객 영상 수
+  let visitors = [];         // 최신순
+  const shown = new Set();
+  let queue = [], fresh = [];
+  const sync = async (firstTime) => {
     if (!API_BASE) return;
     try {
-      const g = await (await fetch(`${API_BASE}/gallery`, { cache: "no-store" })).json();
-      const today = (Array.isArray(g) ? g : []).slice(0, 12).reverse().map((x) => ({
-        order: "오늘의 하루들", title: `${x.day_time} ${x.place}`, author: "", work: "관람객의 하루", video: x.video_url }));
-      items = [...base, ...today];
-    } catch (e) { items = base; }
+      const g = await (firstTime ? apiAwake("/gallery") : api("/gallery"));
+      if (!Array.isArray(g)) return;
+      if (firstTime) g.forEach((x) => shown.add(x.id));
+      else g.filter((x) => !shown.has(x.id)).reverse().forEach((x) => { shown.add(x.id); fresh.push({ visitor: x }); });
+      visitors = g;
+      const alive = new Set(g.map((x) => x.id));      // 지우거나 공개를 끈 영상은 대기 목록에서도 뺀다
+      const keep = (it) => !it.visitor || alive.has(it.visitor.id);
+      queue = queue.filter(keep); fresh = fresh.filter(keep);
+    } catch (e) { /* 서버가 쉬는 중이면 전시 영상만 튼다 */ }
   };
-  if (API_BASE) fetch(`${API_BASE}/wake`, { cache: "no-store" }).catch(() => {});
-  await refresh();
-  const v = document.getElementById("v");
-  const hud = document.getElementById("hud");
-  const overlay = document.getElementById("overlay");
-  let k = 0;
-  // 관람객 영상은 TV가 한 번만 내려받아 저장해 두고 다시 돌 때는 저장본을 튼다 (Supabase 전송량 절약)
+  const lap = () => [...base.map((w) => ({ work: w })), ...visitors.slice(0, LOOP).reverse().map((x) => ({ visitor: x }))];
+
+  const v = $("v"), hud = $("hud"), stage = $("stage"), side = $("side");
+  // 관람객 영상은 한 번만 내려받아 저장해 두고 다시 돌 때는 저장본을 튼다 (Supabase 전송량 절약)
   const blobs = new Map();
   const local = async (url) => {
     if (blobs.has(url)) return blobs.get(url);
@@ -685,19 +672,46 @@ async function renderPlay() {
       const u = URL.createObjectURL(await r.blob()); blobs.set(url, u); return u;
     } catch (e) { return url; }
   };
-  const play = async () => {
-    const w = items[k % items.length];
-    v.src = w.order === "오늘의 하루들" ? await local(w.video) : mediaURL(w.video);
-    hud.textContent = `${w.order}  ${w.title}  |  ${[w.author, w.work].filter(Boolean).join(" ")}`;
+  let turn = 0;
+  const next = async () => {
+    const me = ++turn;
+    if (!queue.length) { await sync(false); if (me !== turn) return; queue = lap(); }
+    const it = fresh.shift() || queue.shift();
+    if (it.visitor) {
+      const g = it.visitor;
+      const src = await local(g.video_url);
+      if (me !== turn) return;
+      stage.classList.add("visitor");
+      side.innerHTML = playSideHTML(g, days.lines.find((x) => x.id === g.line_id));
+      side.hidden = false;
+      hud.textContent = "";
+      v.src = src;
+      v.dataset.left = "1";                            // 짧은 영상이라 두 번 보여 준다
+    } else {
+      stage.classList.remove("visitor");
+      side.hidden = true;
+      v.src = mediaURL(it.work.video);
+      v.dataset.left = "0";
+      hud.textContent = `${it.work.order}  ${it.work.title}  |  ${[it.work.author, it.work.work].filter(Boolean).join(" ")}`;
+    }
     v.play().catch(() => {});
   };
-  v.addEventListener("ended", async () => { k++; if (k % items.length === 0) await refresh(); play(); });
-  document.getElementById("start").addEventListener("click", () => {
-    overlay.style.display = "none";
-    document.documentElement.requestFullscreen?.().catch(() => {});
-    play();
+  v.addEventListener("ended", () => {
+    if (v.dataset.left === "1") { v.dataset.left = "0"; v.currentTime = 0; v.play().catch(() => {}); return; }
+    next();
   });
-  document.getElementById("fs").addEventListener("click", () => document.documentElement.requestFullscreen?.());
-  document.getElementById("skip").addEventListener("click", () => { k++; play(); });
-  document.getElementById("list").textContent = items.map((w) => `${w.order} ${w.title}`).join(" -> ");
+  v.addEventListener("error", () => { if (v.src) setTimeout(next, 1500); });
+  $("start").addEventListener("click", () => {
+    $("overlay").style.display = "none";
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    navigator.wakeLock?.request("screen").catch(() => {});
+    queue = lap();
+    next();
+    setInterval(() => sync(false), 45000);
+  });
+  $("fs").addEventListener("click", () => document.documentElement.requestFullscreen?.());
+  $("skip").addEventListener("click", next);
+  $("list").textContent = base.map((w) => `${w.order} ${w.title}`).join(" -> ");
+  await sync(true);
+  if (visitors.length) $("list").textContent += ` -> 오늘의 하루들 ${Math.min(LOOP, visitors.length)}편`;
 }
