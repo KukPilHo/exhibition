@@ -211,7 +211,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   if (draft.part === "지금") { draft.date = today; draft.time = nowTime(); }
   if (!draft.age) draft.age = store.get("age", null);
   let step = 0, mode = "write", current = null, open = false, depth = 0, skip = false, from = null, rolled = 0, sawVideo = null;   // depth: 종이를 연 뒤 쌓은 뒤로 가기 수
-  const used = () => readMine().some((r) => r.video && ["done", "removed", "already", ...BUSY].includes(r.video.status));        // 영상은 한 사람에 한 편
+  const used = () => !!API_BASE && readMine().some((r) => r.video && ["done", "removed", "already", ...BUSY].includes(r.video.status));        // 영상은 한 사람에 한 편
   const canVideo = () => !!API_BASE && !used() && (SEATS === null || seatsOpen());                         // 자리를 아직 모르면 묻고, 보낼 때 서버가 정한다
   let replacing = null;                                                                           // 고쳐서 다시 적는 중인 기록
   const wantsVideo = () => canVideo() && !draft.card;
@@ -403,7 +403,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   const polling = new Set();
   function poll(rec) {
     const id = rec.video && rec.video.id;
-    if (!id || !BUSY.includes(rec.video.status) || polling.has(id)) return;
+    if (!API_BASE || !id || !BUSY.includes(rec.video.status) || polling.has(id)) return;
     polling.add(id);
     pollStatus(id, (v) => {
       rec.video = { ...rec.video, ...v };
@@ -429,7 +429,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       <div class="r-list" id="r-list"></div>
       <p><button type="button" class="link" data-act="again">하루 하나 더 적기</button></p></div>`;
     drawCard();
-    if (rec.video) paintVideo(rec);
+    if (rec.video && API_BASE) paintVideo(rec);      // 관람객 영상을 꺼 둔 동안에는 예전 영상 기록이 있어도 카드만 보인다
     paintList();
     root.scrollTop = 0;
     if (focus) $("card").focus({ preventScroll: true });
@@ -505,12 +505,13 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       layers.pop(); shut(); history.go(-n);        // 질문마다 쌓인 뒤로 가기를 한꺼번에 지운다
     },
     state() {
+      if (!API_BASE) return { any: readMine().length > 0 };
       const going = readMine().find((r) => r.video && r.video.id && BUSY.includes(r.video.status)) || (current && current.video && ["sending", "waking"].includes(current.video.status) ? current : null);
       const done = readMine().find((r) => r.video && r.video.status === "done");
       return { going, done, any: readMine().length > 0 };
     },
     refresh() { if (mode === "write" && sawVideo !== canVideo()) { const y = root.scrollTop; renderWrite(); root.scrollTop = y; } },   // 영상 자리가 열리거나 닫혔을 때만 다시 그린다
-    resume() { readMine().filter((r) => r.video && r.video.id && BUSY.includes(r.video.status)).slice(0, 3).forEach(poll); },
+    resume() { if (API_BASE) readMine().filter((r) => r.video && r.video.id && BUSY.includes(r.video.status)).slice(0, 3).forEach(poll); },
   };
   function shut() {
     open = false; depth = 0;
