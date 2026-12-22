@@ -202,6 +202,9 @@ svg { display: block; }
 .p-text p + p { margin-top: 6px; }
 .p-text b { color: var(--inkblue); }
 .p-text .tag { margin-right: 4px; font: 600 13px/1 var(--sans); color: var(--inkblue); }
+.p-ex { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); font: 500 14.5px/1.7 var(--serif); color: var(--ink-2); }
+.p-ex .tag { margin-right: 4px; font: 600 12.5px/1 var(--sans); color: var(--inkblue); }
+.p-ex .src { margin-top: 2px; font-family: var(--sans); font-size: 12.5px; }
 .src { font-size: 13px; line-height: 1.6; color: var(--ink-2); }
 .p-text + .src { margin-top: 6px; }
 .p-more { margin-top: 12px; font-size: 14px; }

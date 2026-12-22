@@ -16,7 +16,7 @@
 
 입장 코드를 쓸 때는 `/play.html?code=코드`로 한 번 열고, `/qr.html`에서도 같은 코드를 넣어 인쇄합니다. 그러면 QR에 코드가 들어갑니다.
 
-인물 id: `ch1-kubo`(구보), `interlude2-sangroksu`(채영신), `ch2-takryu`(정초봉), `ch3-sampo`(백화), `ch4-quizshow`(이민수), `ch5-winter`(준성)
+인물 id: `ch1-kubo`(구보), `interlude2-sangroksu`(채영신), `ch2-maek`(최무경), `ch3-sampo`(백화), `ch4-quizshow`(이민수), `ch5-winter`(준성)
 
 ## 디자인 약속
 
@@ -34,8 +34,8 @@
 | `assets/write.js` | 나의 하루 적기, 짝짓기, 영상 진행 상황, 카드 이미지 |
 | `assets/today.js`, `home.js`, `day.js`, `play.js` | 각 화면 |
 | `data/works.json` | 작품과 인물. `ages`는 나이가 정확히 확인된 인물만 적는다 |
-| `data/scenes.json` | 여섯 사람의 장면 30개(원문 또는 장면 요약, 그날의 조건, 자막 시각) |
-| `data/days.json` | 관람객의 하루와 짝지을 원문 15개 |
+| `data/scenes.json` | 여섯 사람의 장면 37개(원문 또는 장면 요약, 원문 발췌나 원작 대목 `ex`, 그날의 조건, 자막 시각) |
+| `data/days.json` | 관람객의 하루와 짝지을 원문 16개 |
 | `data/curator.txt` | 기획자의 하루 |
 | `videos/*.mp4` | 상영관에서 트는 가로 영상 |
 | `videos/cuts/`, `videos/loops/` | 휴대폰용 세로 장면(자막 없음, 소리 있음), 소리 없는 짧은 미리보기 |

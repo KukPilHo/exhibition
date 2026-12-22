@@ -304,9 +304,10 @@ const Viewer = (() => {
 
 // 소설 속 인물의 장면들 (화면마다 원문과 장면 요약을 구분해 적는다)
 function scenePaper(w, s) {
-  return `<p class="p-who">${esc(firstYear(w))} ${esc(w.work)} ${esc(w.person)}${w.ages ? `, ${esc(ageName(w.ages[0].n))}` : `, ${esc(w.personAge)}`}</p>
+  return `<p class="p-who">${esc(firstYear(w))} ${esc(w.work)} ${s.who ? esc(s.who) : `${esc(w.person)}, ${esc(w.ages ? ageName(w.ages[0].n) : w.personAge)}`}</p>
     <h2 class="p-when"><b>${esc(s.when)}</b> ${esc(s.where)}</h2>
     <div class="p-text">${s.text.map((t, i) => `<p>${i ? "" : `<span class="tag">${esc(s.kind)}</span> `}${t.head ? `<b>${esc(t.head)}</b> ` : ""}${esc(t.text)}</p>`).join("")}</div>
+    ${s.ex ? `<div class="p-ex"><p><span class="tag">${esc(s.ex.label)}</span> ${esc(s.ex.text)}</p><p class="src">${esc(s.ex.src)}</p></div>` : ""}
     <details class="p-more"><summary>${s.cond ? "그날의 조건과 출처" : "출처"}</summary>
       ${s.cond ? `<p>${esc(s.cond)}</p><p class="src">출처: ${esc(s.csrc)}</p>` : ""}
       <p class="src">${esc(s.foot)}</p><p class="src">${esc(s.note)}</p></details>`;
