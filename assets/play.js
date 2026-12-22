@@ -70,7 +70,7 @@ function qrSVG(text) {
     if (it.visitor) {
       const g = it.visitor, l = lines.find((x) => x.id === g.line_id);
       side.innerHTML = `<div><p class="p-who">2026 관람객의 하루</p><h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
-        ${g.doing ? `<p class="p-day">${esc(g.doing)}</p>` : ""}${l ? pairHTML(l) : ""}<div class="join">${qrSVG(joinURL())}<p><b>나의 하루도 기록하기</b>휴대폰 카메라로 찍어 주세요</p></div></div>`;
+        ${toldHTML(g)}${l ? pairHTML(l) : ""}<div class="join">${qrSVG(joinURL())}<p><b>나의 하루도 기록하기</b>휴대폰 카메라로 찍어 주세요</p></div></div>`;
       const box = side.firstElementChild, room = side.clientHeight * 0.9;             // 글이 길면 종이에 들어올 만큼 줄인다
       if (box.offsetHeight > room) box.style.zoom = room / box.offsetHeight;
     }

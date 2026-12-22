@@ -18,7 +18,7 @@ async function renderDay() {
     <div class="d-paper"><div class="d-track" id="d-track" hidden></div>
       <p class="p-who">2026 ${rec ? "나의 하루" : "관람객의 하루"}${d.dry_run ? " (시험 영상)" : ""}</p>
       <h1 class="p-when"><b>${esc(clock(d.day_time))}</b> ${esc(d.place)}</h1>
-      ${d.doing || d.holding ? `<p class="p-day">${esc([d.doing, d.holding].filter(Boolean).join(", "))}</p>` : ""}
+      ${toldHTML(d)}
       ${rec && rec.worry ? `<p class="hint">마음에 걸린 일: ${esc(rec.worry)} (다른 사람에게는 보이지 않습니다)</p>` : ""}
       ${l ? pairHTML(l) : ""}
       <div class="r-actions" id="d-actions" hidden>${rec ? "" : '<a class="btn ink full" href="today.html#write">나의 하루도 기록하기</a>'}

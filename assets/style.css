@@ -132,6 +132,12 @@ svg { display: block; }
 .field { width: 100%; height: 50px; margin-top: 14px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--paper-hi); color: var(--ink); font-size: 17px; -webkit-appearance: none; appearance: none; }
 .field::placeholder { color: #6a7581; opacity: 1; }
 .field.small { width: 96px; margin: 0; }
+.field.story { display: block; height: auto; min-height: 188px; padding: 13px 16px 15px; resize: none; font: 600 17px/32px var(--serif); background: var(--paper-hi) repeating-linear-gradient(transparent 0 31px, var(--hair) 31px 32px) 0 11px local; scroll-padding: 12px; }
+.count { margin-top: 6px; font-size: 13px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.w-body .count + h3 { margin-top: 6px; }
+.swap { margin-top: 14px; }
+.end { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.after { display: flex; flex-wrap: wrap; column-gap: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 20px; background: none; font-size: 15px; line-height: 1.2; }
 .chip[aria-pressed="true"], .cells button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -197,6 +203,7 @@ svg { display: block; }
 .p-when { margin-top: 2px; font-size: 20px; line-height: 1.45; }
 .p-when b { color: var(--inkblue); font-weight: 600; }
 .p-day { font-size: 16px; }
+.p-story { margin-top: 8px; font: 600 16px/1.75 var(--serif); white-space: pre-line; }
 .p-kind { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--inkblue); }
 .p-text { margin-top: 4px; font: 600 17px/1.75 var(--serif); }
 .p-text p + p { margin-top: 6px; }
@@ -394,7 +401,7 @@ svg { display: block; }
 .p-paper { display: flex; flex-direction: column; justify-content: center; padding: 6vh 5vw; background: var(--paper); color: var(--ink); }
 .p-paper .p-who { font-size: 2.4vh; }
 .p-paper .p-when { font-size: 5vh; line-height: 1.35; }
-.p-paper .p-day { font-size: 3vh; }
+.p-paper .p-day { font-size: 3vh; } .p-paper .p-story { font-size: 2.8vh; line-height: 1.7; }
 .p-paper .p-kind { margin-top: 5vh; font-size: 2.2vh; }
 .p-paper .p-text { font-size: 3.2vh; line-height: 1.7; }
 .p-paper .src { font-size: 1.9vh; }

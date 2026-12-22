@@ -327,10 +327,11 @@ function openPerson(works, scenes, id, { onRecord } = {}) {
 const pairHTML = (l) => `<p class="p-kind">가장 가까운 소설 속 하루</p>
   <p class="p-who">${esc(l.year)} ${esc(l.book)} ${esc(l.person)}, ${esc(l.ageText)}</p>
   <div class="p-text"><p>${esc(l.quote)}</p></div><p class="src">원문: ${esc(l.src)}</p>`;
+const toldHTML = (g) => (g.story ? `<p class="p-story">${esc(g.story)}</p>` : g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : "");   // 직접 적은 글이 있으면 그대로 보여 준다
 function visitorPaper(g, l) {
   return `<p class="p-who">2026 관람객의 하루${g.dry_run ? " (시험 영상)" : ""}</p>
     <h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
-    ${g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : ""}
+    ${toldHTML(g)}
     ${l ? pairHTML(l) : ""}
     <p class="src">영상은 관람객이 적은 문장으로 만든 AI 재현이며, 실제 인물이 아닙니다.</p>
     <p><button class="link" type="button" data-share="${esc(g.id)}">이 하루의 주소 보내기</button> <span class="src" role="status"></span></p>`;

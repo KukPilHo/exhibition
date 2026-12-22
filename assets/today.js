@@ -11,7 +11,7 @@
   /* ---------- 한 장씩 넘기는 화면 ---------- */
   let items = [], at = 0, touched = false, auto = !calm.matches;
   const visitor = (g) => ({ key: g.id, g, l: lineOf(g.line_id), still: stillOf(g.video_url), clip: smallOf(g.video_url), full: g.video_url, when: clock(g.day_time), t: minutes(g.day_time),
-    subs: [g.place, g.doing].filter(Boolean) });
+    subs: [g.place, g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
   const novels = data.works.filter((w) => w.loop).map((w) => ({ key: w.id, w, still: w.still, clip: mediaURL(w.loop), full: mediaURL(w.loop), when: `${firstYear(w)}년`,
     subs: [`${w.person}, ${w.ages ? ageName(w.ages[0].n) : w.personAge}`] }));
   const step = () => { const li = strip.children[0]; return li ? li.offsetWidth + parseFloat(getComputedStyle(strip).columnGap || 0) : 1; };
