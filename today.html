@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>오늘의 하루들 | 그들도 우리와 같은 나이였다</title>
+  <meta name="description" content="관람객이 적은 오늘의 하루를 짧은 영상으로 봅니다. 나의 하루도 기록할 수 있습니다.">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta property="og:title" content="오늘의 하루들">
+  <meta property="og:description" content="관람객이 적은 하루를 짧은 영상으로 봅니다. 나의 하루도 기록할 수 있습니다.">
+  <meta property="og:image" content="https://exhibition-20s.onrender.com/images/og.jpg">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="today">
+  <div class="watch" data-behind>
+    <header class="bar">
+      <a class="brand" href="index.html">그들도 우리와 같은 나이였다</a>
+      <a class="bar-link" href="index.html">소설 속 하루들</a>
+    </header>
+    <main>
+      <section class="feed" aria-labelledby="feed-title">
+        <h1 id="feed-title">오늘의 하루들</h1>
+        <div class="strip-box">
+          <ul class="strip" id="strip" aria-live="off"><li></li><li></li><li></li></ul>
+          <button class="round s-prev" id="s-prev" type="button" aria-label="앞 시각의 하루"></button>
+          <button class="round s-next" id="s-next" type="button" aria-label="다음 시각의 하루"></button>
+        </div>
+        <div class="day-line">
+          <div class="ruler" id="ruler" aria-hidden="true"></div>
+          <button class="hold" id="hold" type="button"></button>
+        </div>
+        <p class="near" id="near"></p>
+      </section>
+      <section class="all" id="all" hidden>
+        <h2>모두 모아 보기</h2>
+        <ul class="wall" id="wall"></ul>
+      </section>
+      <section class="to-novel">
+        <p>1934년의 구보부터 2023년의 준성까지, 소설 속 여섯 사람의 하루도 영상으로 볼 수 있습니다.</p>
+        <a class="btn line" href="index.html">소설 속 하루들 보기</a>
+      </section>
+      <footer class="foot"><p>영상은 관람객이 적은 문장으로 만든 AI 재현이며, 실제 인물이 아닙니다.</p><p>기획 국필호</p></footer>
+    </main>
+  </div>
+  <aside class="paper" id="paper" aria-label="나의 하루도 기록하기"></aside>
+  <div class="peek" id="peek" data-behind></div>
+  <script src="assets/common.js"></script>
+  <script src="assets/write.js"></script>
+  <script src="assets/today.js"></script>
+</body>
+</html>

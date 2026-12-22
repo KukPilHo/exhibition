@@ -2,32 +2,27 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>상영관 | 그들도 우리와 같은 나이였다</title>
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="play">
-  <div class="stage" id="stage"><video id="v" playsinline></video><aside class="play-side" id="side" hidden></aside></div>
-  <div class="hud" id="hud"></div>
-  <div class="hud-btns">
-    <button id="skip" type="button">다음 구간</button>
-    <button id="fs" type="button">전체화면</button>
-    <button type="button" onclick="location.href='index.html'">나가기</button>
-  </div>
+  <div class="stage" id="stage"><div class="p-screen"><video id="v" playsinline></video><span class="ai" id="p-ai" hidden>AI 재현</span></div><aside class="p-paper" id="side" hidden></aside></div>
+  <section class="between" id="between" hidden></section>
+  <div class="hud"><button id="skip" type="button">다음</button><button id="fs" type="button">전체화면</button><a href="index.html">나가기</a></div>
   <div class="overlay" id="overlay">
-    <p class="eyebrow">상영관</p>
     <h1>그들도 우리와 같은 나이였다</h1>
-    <p>20대의 하루, 기획 국필호</p>
-    <button class="btn primary" id="start" type="button">소리와 함께 재생</button>
-    <p class="note" id="list"></p>
-    <p class="note">공개된 구간을 순서대로 반복 재생하고, 새로 완성된 관람객 영상은 다음 차례에 바로 틉니다.</p>
+    <p id="list">전시 영상을 불러오는 중입니다.</p>
+    <button class="btn sheet" id="start" type="button" hidden>소리와 함께 틀기</button>
+    <p class="help">전시장 TV에서 이 화면을 틀어 두면 반복해서 재생합니다. 새로 완성된 관람객 영상은 다음 차례에 바로 나옵니다. <a href="qr.html">인쇄용 QR 안내판 만들기</a></p>
   </div>
   <script src="assets/qrcode.js"></script>
-  <script src="assets/app.js"></script>
-  <script src="assets/visitor.js"></script>
-  <script>renderPlay();</script>
+  <script src="assets/common.js"></script>
+  <script src="assets/play.js"></script>
 </body>
 </html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>인쇄용 QR 안내판 | 그들도 우리와 같은 나이였다</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="sign-page">
+  <form class="sign-tools" id="tools">
+    <label>입장 코드 (쓰지 않으면 비워 두세요)<input class="field" id="code" autocomplete="off" maxlength="40"></label>
+    <button class="btn ink" type="button" id="print">A4로 인쇄</button>
+    <p id="target"></p>
+  </form>
+  <main class="sign">
+    <h1>그렇다면<br>나의 하루는?</h1>
+    <div class="ms" style="--cols:14" aria-hidden="true" id="sign-ms"></div>
+    <div id="qr"></div>
+    <p>휴대폰 카메라로 찍으면 다른 관람객의 하루를 보고,<br>나의 하루도 기록할 수 있습니다.</p>
+    <p class="sign-foot">그들도 우리와 같은 나이였다: 20대의 하루, 기획 국필호</p>
+  </main>
+  <script src="assets/qrcode.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    const draw = () => {
+      const u = new URL("today.html", location.href), c = $("code").value.trim();
+      u.search = c ? `?code=${encodeURIComponent(c)}` : ""; u.hash = "";
+      const q = qrcode(0, "M"); q.addData(u.href); q.make();
+      $("qr").innerHTML = `<div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>`;
+      $("target").textContent = `QR이 여는 주소: ${u.href}`;
+    };
+    $("sign-ms").innerHTML = [..." 나는 ____에 있었다. "].map((c, i, a) => `<i class="${c === "_" ? "gap" : ""}${i === a.length - 1 ? " e" : ""}">${c === "_" || c === " " ? "" : c}</i>`).join("");
+    $("sign-ms").style.setProperty("--cols", $("sign-ms").children.length);
+    $("code").value = entryCode(); $("code").oninput = draw; $("print").onclick = () => print(); $("tools").onsubmit = (e) => e.preventDefault();
+    draw();
+  </script>
+</body>
+</html>

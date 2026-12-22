@@ -48,7 +48,15 @@
       "summary": "직업도 아내도 없는 스물여섯 살 아들이라는 어머니의 서술로 작품이 시작되고, 구보는 정류장의 사람들이 저마다 갈 곳을 가지고 전차에 오르자 혼자 남는 외로움에 뒤늦게 움직이는 전차에 오른다.",
       "source": "박태원, 「소설가 구보씨의 일일」(『조선중앙일보』, 1934. 8. 1.~9. 19.), 『성탄제』, 을유문화사, 1948",
       "person": "구보",
-      "personAge": "26"
+      "personAge": "26",
+      "ages": [
+        {
+          "n": 26,
+          "who": "구보"
+        }
+      ],
+      "still": "images/stills/kubo.jpg",
+      "loop": "videos/loops/kubo.mp4"
     },
     {
       "id": "interlude1",
@@ -67,7 +75,13 @@
       "poster": null,
       "source": "주요섭, 「사랑손님과 어머니」(『조광』 창간호, 1935), 『사랑손님과 어머니 외』, 문학과지성사, 2005",
       "person": "옥희 어머니",
-      "personAge": "24"
+      "personAge": "24",
+      "ages": [
+        {
+          "n": 24,
+          "who": "옥희 어머니"
+        }
+      ]
     },
     {
       "id": "interlude2-sangroksu",
@@ -88,7 +102,9 @@
       "summary": "영신의 하루는 남의 아이들 것이었다. 먼동이 틀 때부터 곯아떨어질 때까지, 영신은 하루를 청석골 아이들이 글을 배우는 데 내주었다.",
       "source": "심훈, 『상록수』(『동아일보』, 1935. 9. 10.~1936. 2. 15.), 한성도서주식회사, 1936. 원문: 위키문헌 수록본 제7장",
       "person": "채영신",
-      "personAge": "20대"
+      "personAge": "20대",
+      "still": "images/stills/sang.jpg",
+      "loop": "videos/loops/sang.mp4"
     },
     {
       "id": "interlude3",
@@ -107,7 +123,13 @@
       "poster": null,
       "source": "이상, 「날개」(『조광』, 1936. 9.), 『이상 문학전집 2: 소설』, 문학사상사, 1991",
       "person": "'나'",
-      "personAge": "26"
+      "personAge": "26",
+      "ages": [
+        {
+          "n": 26,
+          "who": "「날개」의 나"
+        }
+      ]
     },
     {
       "id": "ch2-takryu",
@@ -128,7 +150,15 @@
       "summary": "제중당 약국에서 일하는 초봉은 손님 없는 오후에도 본가에 저녁 끼니가 있을지를 걱정하고, 판매대의 돈이 자기 돈이라면 집에 보내고 싶다고 생각한다.",
       "source": "채만식, 『탁류』(『조선일보』, 1937. 10. 12.~1938. 5. 17.), 박문서관, 1939",
       "person": "정초봉",
-      "personAge": "21"
+      "personAge": "21",
+      "ages": [
+        {
+          "n": 21,
+          "who": "초봉"
+        }
+      ],
+      "still": "images/stills/tak.jpg",
+      "loop": "videos/loops/tak.mp4"
     },
     {
       "id": "interlude4",
@@ -147,7 +177,13 @@
       "poster": null,
       "source": "이호철, 「탈향」(『문학예술』, 1955. 7.), 『탈향, 나상 외』, 문학과지성사, 2006",
       "person": "광석과 두찬",
-      "personAge": "24"
+      "personAge": "24",
+      "ages": [
+        {
+          "n": 24,
+          "who": "광석과 두찬"
+        }
+      ]
     },
     {
       "id": "interlude5",
@@ -185,7 +221,13 @@
       "poster": null,
       "source": "김승옥, 「서울, 1964년 겨울」(『사상계』, 1965. 6.), 『김승옥 문학전집 1: 생명연습』, 문학동네, 2004",
       "person": "김과 안",
-      "personAge": "25"
+      "personAge": "25",
+      "ages": [
+        {
+          "n": 25,
+          "who": "김과 안"
+        }
+      ]
     },
     {
       "id": "ch3-sampo",
@@ -206,7 +248,15 @@
       "source": "황석영, 「삼포 가는 길」(『신동아』, 1973. 9.), 『황석영 중단편전집 2: 객지』, 창비, 2000",
       "person": "백화",
       "personAge": "22",
-      "statusNote": ""
+      "statusNote": "",
+      "ages": [
+        {
+          "n": 22,
+          "who": "백화"
+        }
+      ],
+      "still": "images/stills/sampo.jpg",
+      "loop": "videos/loops/sampo.mp4"
     },
     {
       "id": "interlude7",
@@ -225,7 +275,13 @@
       "poster": null,
       "source": "양귀자, 「원미동 시인」(『한국문학』, 1986. 6.), 『원미동 사람들』, 문학과지성사, 1987",
       "person": "몽달씨",
-      "personAge": "27"
+      "personAge": "27",
+      "ages": [
+        {
+          "n": 27,
+          "who": "몽달씨"
+        }
+      ]
     },
     {
       "id": "interlude8",
@@ -244,7 +300,17 @@
       "poster": null,
       "source": "한강, 「여수의 사랑」(계간 『리뷰』, 1994), 『여수의 사랑』, 문학과지성사, 1995",
       "person": "자흔과 정선",
-      "personAge": "26, 28"
+      "personAge": "26, 28",
+      "ages": [
+        {
+          "n": 26,
+          "who": "자흔"
+        },
+        {
+          "n": 28,
+          "who": "정선"
+        }
+      ]
     },
     {
       "id": "interlude9",
@@ -263,7 +329,13 @@
       "poster": null,
       "source": "양귀자, 『모순』, 살림, 1998 (개정판: 쓰다, 2013)",
       "person": "안진진",
-      "personAge": "25"
+      "personAge": "25",
+      "ages": [
+        {
+          "n": 25,
+          "who": "안진진"
+        }
+      ]
     },
     {
       "id": "ch4-quizshow",
@@ -284,7 +356,9 @@
       "source": "김영하, 『퀴즈쇼』, 문학동네, 2007",
       "person": "이민수",
       "personAge": "1980년생",
-      "statusNote": ""
+      "statusNote": "",
+      "still": "images/stills/quiz.jpg",
+      "loop": "videos/loops/quiz.mp4"
     },
     {
       "id": "interlude10",
@@ -341,7 +415,13 @@
       "poster": null,
       "source": "최은영, 「아주 희미한 빛으로도」(『릿터』 16호, 2019.), 『아주 희미한 빛으로도』, 문학동네, 2023",
       "person": "희원",
-      "personAge": "27"
+      "personAge": "27",
+      "ages": [
+        {
+          "n": 27,
+          "who": "희원"
+        }
+      ]
     },
     {
       "id": "ch5-winter",
@@ -362,7 +442,15 @@
       "source": "문미순, 『우리가 겨울을 지나온 방식』, 나무옆의자, 2023",
       "person": "준성",
       "personAge": "26",
-      "statusNote": ""
+      "statusNote": "",
+      "ages": [
+        {
+          "n": 26,
+          "who": "준성"
+        }
+      ],
+      "still": "images/stills/winter.jpg",
+      "loop": "videos/loops/winter.mp4"
     },
     {
       "id": "participant",

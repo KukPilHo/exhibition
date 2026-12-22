@@ -1,0 +1,326 @@
+// 모든 페이지가 함께 쓰는 것: 데이터, 시각 말, 서버 통신, 관람객 기록, 세로 화면 한 장, 이어 보기(뷰어)
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const wide = matchMedia("(min-width: 1000px)");
+
+/* ---------------- 데이터 ---------------- */
+let API_BASE = "";
+let MEDIA_BASE = "";   // 영상만 다른 곳에 둘 때 works.json 의 exhibition.mediaBase 에 주소를 넣는다
+async function loadJSON(url) {
+  const r = await fetch(url, { cache: "no-cache" });
+  if (!r.ok) throw new Error(url);
+  return r.json();
+}
+async function loadData() {
+  const d = await loadJSON("data/works.json");
+  MEDIA_BASE = d.exhibition.mediaBase || "";
+  API_BASE = (d.exhibition.apiBase || "").replace(/\/$/, "");
+  return d;
+}
+const mediaURL = (p) => (!p || /^https?:/.test(p) || !MEDIA_BASE ? p : MEDIA_BASE.replace(/\/?$/, "/") + p.replace(/^\.?\//, ""));
+const firstYear = (w) => String(w.year).slice(0, 4);
+
+/* ---------------- 말 ---------------- */
+const batchim = (s) => { const c = String(s).trim().charCodeAt(String(s).trim().length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
+const TENS = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"];
+const ageName = (n) => TENS[Math.floor(n / 10)] + ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"][n % 10];                   // 스물셋
+const ageSal = (n) => (n === 20 ? "스무" : TENS[Math.floor(n / 10)] + ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"][n % 10]) + " 살"; // 스물세 살
+// 시각 말은 전시 영상과 같은 일곱 가지를 쓴다
+const PARTS = ["심야", "새벽", "아침", "낮", "오후", "저녁", "밤"];
+const partOf = (h) => (h < 4 ? "심야" : h < 7 ? "새벽" : h < 11 ? "아침" : h < 15 ? "낮" : h < 18 ? "오후" : h < 21 ? "저녁" : "밤");
+const hm = (t) => String(t || "0:0").split(":").map(Number);
+const clock = (t) => { const [h, m] = hm(t); return `${partOf(h)} ${h % 12 || 12}:${String(m).padStart(2, "0")}`; };                  // 밤 10:10
+const clockKo = (t) => { const [h, m] = hm(t); return `${partOf(h)} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };                      // 밤 10시 10분
+const dateKo = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${y}년 ${m}월 ${dd}일`; };
+const minutes = (t) => { const [h, m] = hm(t); return h * 60 + m; };
+
+// 나이가 같은 소설 속 사람. 정확한 나이가 적힌 인물만 센다
+function sameAge(n, works) {
+  const all = works.flatMap((w) => (w.ages || []).map((a) => ({ ...a, w }))).sort((a, b) => firstYear(a.w) - firstYear(b.w));
+  const hit = all.filter((a) => a.n === n);
+  if (hit.length) {
+    const names = hit.map((a) => `${firstYear(a.w)}년 ${a.who}`);
+    return { hit, text: `${names.join(", ")}도 ${ageName(n)}${batchim(ageName(n)) ? "이었" : "였"}습니다.` };
+  }
+  if (n < 20 || n > 29) return { hit, text: "소설 속 사람들은 모두 20대입니다. 지금 나이의 하루를 그대로 적어 주세요." };
+  const below = all.filter((a) => a.n < n).sort((a, b) => b.n - a.n)[0], above = all.filter((a) => a.n > n).sort((a, b) => a.n - b.n)[0];
+  const gap = (a) => `${["", "한", "두", "세", "네"][Math.abs(a.n - n)]} 살`;
+  const near = [below && `${below.who}보다 ${gap(below)} 많`, above && `${above.who}보다 ${gap(above)} 적`].filter(Boolean);
+  return { hit, text: `소설 속에 ${ageName(n)}${batchim(ageName(n)) ? "은" : "는"} 없습니다. ${near.length === 2 ? `${near[0]}고 ${near[1]}습니다.` : `${near[0]}습니다.`}` };
+}
+
+/* ---------------- 이 휴대폰에 남는 기록 ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(`exhibit20s.${k}`); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(`exhibit20s.${k}`, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  raw(k) { try { return localStorage.getItem(`exhibit20s.${k}`) || ""; } catch (e) { return ""; } },
+  putRaw(k, v) { try { localStorage.setItem(`exhibit20s.${k}`, v); } catch (e) { /* 저장을 막은 브라우저 */ } },
+};
+const readMine = () => store.get("days.v1", []);
+const writeMine = (list) => store.set("days.v1", list.slice(0, 30));
+const myRecord = (videoId) => readMine().find((r) => r.video && r.video.id === videoId);
+function patchMine(videoId, fields) {
+  const list = readMine(), r = list.find((x) => x.video && x.video.id === videoId);
+  if (r) { r.video = { ...r.video, ...fields }; writeMine(list); }
+}
+let tmpDevice = "";
+function deviceId() {
+  let id = store.raw("device");
+  if (!id) {
+    id = tmpDevice || (crypto.randomUUID ? crypto.randomUUID() : `d${Date.now()}${Math.random().toString(16).slice(2)}`);
+    tmpDevice = id;
+    store.putRaw("device", id);
+  }
+  return id;
+}
+const entryCode = () => store.raw("code");
+// QR 주소에 들어온 입장 코드는 저장하고 주소창에서 지운다. 주소를 나눠도 코드가 따라가지 않는다
+function takeCode(keep = false) {
+  const u = new URL(location.href), c = u.searchParams.get("code");
+  if (!c) return;
+  store.putRaw("code", c);
+  if (!keep) { u.searchParams.delete("code"); history.replaceState(history.state, "", u); }
+}
+
+/* ---------------- 생성 서버 ---------------- */
+const BUSY = ["queued", "approved", "running"];
+async function api(path, body) {
+  const r = await fetch(API_BASE + path, { cache: "no-store", ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
+  if (!r.ok) { const e = new Error(path); e.status = r.status; throw e; }
+  return r.json();
+}
+// 무료 서버는 쉬다가 첫 접속에 깨어난다(약 1분). 그동안 몇 번 다시 물어본다
+async function apiAwake(path, tries = 9) {
+  for (let i = 0; ; i++) {
+    try { return await api(path); }
+    catch (e) { if ((e.status && e.status < 500) || i >= tries) throw e; await wait(8000); }
+  }
+}
+const stillOf = (url) => String(url || "").replace(/\.mp4(\?.*)?$/, ".jpg");     // 첫 장면 그림
+const smallOf = (url) => String(url || "").replace(/\.mp4(\?.*)?$/, "_s.mp4");   // 미리보기용 작은 영상. 없으면 원본을 튼다
+const dayLink = (id) => new URL(`day.html#${id}`, location.href).href;
+const saveURL = (url) => `${url}${String(url).includes("?") ? "&" : "?"}download=my-day-2026.mp4`; // Supabase 는 download 값이 있으면 파일로 내려 준다
+
+async function shareLink(url, title, note) {
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); note.textContent = "주소를 복사했습니다."; }
+  catch (e) { note.textContent = url; }
+}
+
+/* ---------------- 그림 기호 ---------------- */
+const icon = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  close: icon('<path d="M6 6l12 12M18 6L6 18"/>'), prev: icon('<path d="M15 5l-7 7 7 7"/>'), next: icon('<path d="M9 5l7 7-7 7"/>'),
+  up: icon('<path d="M5 15l7-7 7 7"/>'), down: icon('<path d="M5 9l7 7 7-7"/>'),
+  play: icon('<path d="M8 5.5v13l11-6.500z" fill="currentColor"/>'), pause: icon('<path d="M8 5v14M16 5v14"/>'),
+  sound: icon('<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.500 9.500a4 4 0 010 5M19 7a8 8 0 010 10"/>'), mute: icon('<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M17 10l4 4M21 10l-4 4"/>'),
+};
+
+/* ---------------- 세로 화면 한 장 ---------------- */
+// 전시 영상과 같은 모양: 왼쪽 위 AI 재현, 오른쪽 위 시각, 아래 자막
+const frameHTML = ({ still, when, subs = [], mine }) => `<img src="${esc(still)}" alt="" loading="lazy" decoding="async" width="360" height="640">
+  <span class="ai">AI 재현</span>${when ? `<span class="when">${esc(when)}</span>` : ""}${mine ? '<span class="mine-tag">내 하루</span>' : ""}
+  ${subs.length ? `<span class="subs">${subs.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}`;
+
+// 화면 안에 소리 없는 미리보기를 붙이거나 뗀다. 한 번에 필요한 것만 내려받는다
+function attachClip(frame, src, { loop = true, onEnd, fallback } = {}) {
+  let v = frame.querySelector("video");
+  if (v) { v.play().catch(() => {}); return v; }
+  v = document.createElement("video");
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = loop; v.preload = "auto";
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+  v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+  v.addEventListener("playing", () => v.classList.add("in"), { once: true });
+  if (onEnd) v.addEventListener("ended", onEnd);
+  if (fallback) v.addEventListener("error", () => { if (v.getAttribute("src") !== fallback) { v.src = fallback; v.play().catch(() => {}); } });
+  v.src = src;
+  frame.querySelector("img").after(v);
+  v.play().catch(() => {});   // 절전 모드 등으로 막히면 첫 장면 그림이 그대로 보인다
+  return v;
+}
+function detachClip(frame) {
+  const v = frame.querySelector("video");
+  if (!v) return;
+  v.pause(); v.removeAttribute("src"); v.load(); v.remove();
+}
+
+/* ---------------- 뒤로 가기로 닫히는 층 ---------------- */
+// 휴대폰의 뒤로 가기를 누르면 페이지를 떠나지 않고 열린 화면부터 하나씩 닫힌다
+const layers = [];
+function openLayer(state, onPop) {
+  layers.push(onPop);
+  history.pushState(state, "");
+}
+const closeLayer = () => history.back();
+addEventListener("popstate", (e) => {
+  const top = layers[layers.length - 1];
+  if (top && top(e.state) !== "keep") layers.pop();
+});
+
+/* ---------------- 이어 보기: 화면과 종이 ---------------- */
+// items: [{ video, still, sound, subs, head, when, where, kind, text:[{head,text}], more, count }]
+// 휴대폰은 위에 영상, 아래에 종이. 컴퓨터는 왼쪽 영상, 오른쪽 종이
+const Viewer = (() => {
+  let dlg, items = [], at = 0, opts = {}, raf = 0, muted = false;
+  const q = (s) => dlg.querySelector(s);
+  function build() {
+    dlg = document.createElement("dialog");
+    dlg.className = "viewer";
+    dlg.setAttribute("aria-label", "이어 보기");
+    dlg.innerHTML = `<div class="v-screen">
+        <div class="v-frame"><video class="v-video" playsinline preload="auto"></video><span class="ai">AI 재현</span><div class="subs" aria-live="off"></div>
+          <button class="v-state" type="button" data-v="toggle" aria-label="재생 또는 멈춤"></button></div>
+        <button class="round v-close" type="button" data-v="close" aria-label="닫기">${ICON.close}</button>
+        <button class="round v-sound" type="button" data-v="sound"></button>
+        <button class="round v-prev" type="button" data-v="prev" aria-label="이전">${ICON.prev}</button>
+        <button class="round v-next" type="button" data-v="next" aria-label="다음">${ICON.next}</button>
+      </div>
+      <div class="v-paper"><div class="v-seg" aria-hidden="true"></div><button class="v-more" type="button" data-v="more"></button><div class="v-text" tabindex="-1"></div>
+        <div class="v-nav"><button class="btn line" type="button" data-v="prev">이전</button><button class="btn ink" type="button" data-v="next"></button></div></div>`;
+    document.body.append(dlg);
+    const video = q("video");
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-v]");
+      if (!b) return;
+      const a = b.dataset.v;
+      if (a === "close") closeLayer();
+      if (a === "prev") go(at - 1);
+      if (a === "next") next();
+      if (a === "toggle") { if (video.paused) video.play().catch(() => {}); else video.pause(); }
+      if (a === "sound") { muted = !muted; video.muted = muted; paintSound(); }
+      if (a === "more") unfold(!dlg.classList.contains("more"));
+    });
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeLayer(); });
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") go(at - 1);
+    });
+    dlg.addEventListener("toggle", (e) => { if (e.target.open && !dlg.classList.contains("more")) unfold(true); }, true);   // 출처를 열면 종이도 펼친다
+    let x0 = null, y0 = 0;                      // 영상을 옆으로 밀어 넘기기
+    q(".v-screen").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    q(".v-screen").addEventListener("touchend", (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) next(); else go(at - 1); }
+    });
+    const mark = () => { const b = q(".v-state"); b.classList.toggle("paused", video.paused); b.innerHTML = video.paused ? ICON.play : ""; };
+    ["play", "pause", "ended", "loadstart"].forEach((n) => video.addEventListener(n, mark));
+    video.addEventListener("play", tick);
+  }
+  function tick() {                             // 자막을 말하는 시각에 맞춰 띄운다
+    cancelAnimationFrame(raf);
+    const video = q("video"), box = q(".subs"), subs = items[at].subs || [];
+    let last = null;
+    const step = () => {
+      const t = video.currentTime, cur = subs.find(([a, b]) => t >= a && t <= b) || null;
+      if (cur !== last) { last = cur; box.innerHTML = cur ? cur[2].map((s) => `<span>${esc(s)}</span>`).join("") : ""; }
+      if (!video.paused && !video.ended && dlg.open) raf = requestAnimationFrame(step);
+    };
+    step();
+  }
+  function unfold(on) {                         // 휴대폰에서는 종이를 접어 두고, 넘치는 글만 펼쳐 읽는다
+    const t = q(".v-text"), b = q(".v-more");
+    dlg.classList.toggle("more", on);
+    t.style.maxHeight = "";
+    if (!on) t.scrollTop = 0;
+    const over = t.scrollHeight - t.clientHeight;
+    if (!on && over > 0 && over <= 48 && !wide.matches) t.style.maxHeight = "none";   // 조금 넘치면 접지 않고 다 보여 준다
+    const long = on || over > 48;
+    dlg.classList.toggle("long", long);
+    b.innerHTML = on ? `접기${ICON.down}` : `더 읽기${ICON.up}`;
+  }
+  function paintSound() {
+    const b = q(".v-sound");
+    b.hidden = !items[at].sound;
+    b.innerHTML = muted ? ICON.mute : ICON.sound;
+    b.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
+  }
+  function paint() {
+    const it = items[at], video = q("video");
+    q(".subs").innerHTML = "";
+    video.poster = it.still;
+    video.style.objectPosition = `50% ${it.focus ?? 25}%`;
+    video.loop = !it.sound;
+    video.muted = it.sound ? muted : true;
+    video.src = it.video;
+    video.play().catch(() => {});
+    q(".v-seg").innerHTML = it.count ? Array.from({ length: it.count[1] }, (_, i) => `<i class="${i < it.count[0] ? "on" : ""}"></i>`).join("") : "";
+    q(".v-text").innerHTML = it.html;
+    unfold(false);
+    dlg.querySelectorAll('[data-v="prev"]').forEach((b) => { b.disabled = at === 0; });
+    q(".v-nav .ink").textContent = it.nextLabel || (at < items.length - 1 ? "다음" : "처음으로");
+    dlg.classList.toggle("turn", !!it.turn);     // 사람이 바뀌는 자리에서는 휴대폰에서도 단추를 보여 준다
+    paintSound();
+    if (opts.onChange) opts.onChange(at);
+  }
+  function go(i) { if (i < 0 || i >= items.length) return; at = i; paint(); }
+  function next() {
+    if (items[at].onNext) return items[at].onNext();
+    go(at < items.length - 1 ? at + 1 : 0);
+  }
+  function shut() {
+    cancelAnimationFrame(raf);
+    const video = q("video");
+    video.pause(); video.removeAttribute("src"); video.load();
+    const y = scrollY;
+    dlg.close();
+    scrollTo({ top: y, behavior: "instant" });   // 닫을 때 누르던 단추로 화면이 밀리지 않게
+    document.documentElement.classList.remove("lock");
+    if (opts.onClose) opts.onClose(at);
+  }
+  return {
+    open(list, start = 0, options = {}) {
+      if (!dlg) build();
+      items = list; opts = options; at = start;
+      if (!dlg.open) {
+        dlg.showModal();
+        document.documentElement.classList.add("lock");
+        openLayer({ viewer: 1 }, shut);
+      }
+      paint();
+    },
+    get root() { return dlg; },
+  };
+})();
+
+// 소설 속 인물의 장면들 (화면마다 원문과 장면 요약을 구분해 적는다)
+function scenePaper(w, s) {
+  return `<p class="p-who">${esc(firstYear(w))} ${esc(w.work)} ${esc(w.person)}${w.ages ? `, ${esc(ageName(w.ages[0].n))}` : `, ${esc(w.personAge)}`}</p>
+    <h2 class="p-when"><b>${esc(s.when)}</b> ${esc(s.where)}</h2>
+    <div class="p-text">${s.text.map((t, i) => `<p>${i ? "" : `<span class="tag">${esc(s.kind)}</span> `}${t.head ? `<b>${esc(t.head)}</b> ` : ""}${esc(t.text)}</p>`).join("")}</div>
+    <details class="p-more"><summary>${s.cond ? "그날의 조건과 출처" : "출처"}</summary>
+      ${s.cond ? `<p>${esc(s.cond)}</p><p class="src">출처: ${esc(s.csrc)}</p>` : ""}
+      <p class="src">${esc(s.foot)}</p><p class="src">${esc(s.note)}</p></details>`;
+}
+function openPerson(works, scenes, id, { onRecord } = {}) {
+  const list = works.filter((w) => scenes[w.id]);
+  const items = list.flatMap((w, wi) => scenes[w.id].map((s, i, all) => {
+    const last = i === all.length - 1, after = list[wi + 1];
+    return { video: mediaURL(s.video), still: s.still, focus: s.focus, turn: last, sound: true, subs: s.subs, count: [i + 1, all.length], html: scenePaper(w, s),
+      nextLabel: !last ? "다음 장면" : after ? `다음 사람, ${after.person}` : "나의 하루도 기록하기", onNext: last && !after ? onRecord : null };
+  }));
+  const start = list.slice(0, list.findIndex((w) => w.id === id)).reduce((n, w) => n + scenes[w.id].length, 0);
+  Viewer.open(items, start);
+}
+
+// 관람객의 하루: 적은 장면과, 가장 가까운 소설 속 하루
+const pairHTML = (l) => `<p class="p-kind">가장 가까운 소설 속 하루</p>
+  <p class="p-who">${esc(l.year)} ${esc(l.book)} ${esc(l.person)}, ${esc(l.ageText)}</p>
+  <div class="p-text"><p>${esc(l.quote)}</p></div><p class="src">원문: ${esc(l.src)}</p>`;
+function visitorPaper(g, l) {
+  return `<p class="p-who">2026 관람객의 하루${g.dry_run ? " (시험 영상)" : ""}</p>
+    <h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
+    ${g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : ""}
+    ${l ? pairHTML(l) : ""}
+    <p class="src">영상은 관람객이 적은 문장으로 만든 AI 재현이며, 실제 인물이 아닙니다.</p>
+    <p><button class="link" type="button" data-share="${esc(g.id)}">이 하루의 주소 보내기</button> <span class="src" role="status"></span></p>`;
+}
+addEventListener("click", (e) => {
+  const b = e.target.closest("[data-share]");
+  if (b) shareLink(dayLink(b.dataset.share), "2026년 나의 하루", b.nextElementSibling);
+});
