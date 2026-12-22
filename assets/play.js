@@ -27,18 +27,28 @@ function qrSVG(text) {
     } catch (e) { /* 서버가 쉬는 중이면 전시 영상만 튼다 */ }
   }
   const lap = () => [...films.flatMap((w, i) => [{ film: w }, ...(i % 2 ? [{ invite: true }] : [])]), ...visitors.slice(0, LOOP).reverse().map((x) => ({ visitor: x }))];
-  // 관람객 영상은 한 번만 내려받아 저장해 두고 다시 돌 때는 저장본을 튼다 (Supabase 전송량 절약)
-  const blobs = new Map();
-  async function local(url) {
-    if (blobs.has(url)) return blobs.get(url);
+  // 영상은 한 번만 내려받아 저장해 두고 다시 돌 때는 저장본을 튼다 (전송량 절약, 전시장 인터넷이 느려도 끊기지 않게)
+  const KEEP_AS = "exhibit-clips-v2", blobs = new Map();
+  const urlOf = (it) => (!it || it.invite ? null : it.visitor ? it.visitor.video_url : mediaURL(it.film.video));
+  function local(url) {
+    if (!blobs.has(url)) blobs.set(url, (async () => {
+      try {
+        const c = await caches.open(KEEP_AS);
+        let r = await c.match(url);
+        if (!r) { r = await fetch(url, { mode: "cors" }); if (!r.ok) throw 0; await c.put(url, r.clone()); }
+        return URL.createObjectURL(await r.blob());
+      } catch (e) { blobs.delete(url); return url; }
+    })());
+    return blobs.get(url);
+  }
+  async function tidy() {                        // 더 틀지 않는 영상, 지웠거나 공개를 끈 영상의 저장본을 버린다
+    const need = new Set([...films.map((w) => ({ film: w })), ...queue, ...fresh].map(urlOf).filter(Boolean));
+    for (const [u, p] of [...blobs]) if (!need.has(u)) { blobs.delete(u); p.then((x) => x.startsWith("blob:") && URL.revokeObjectURL(x)); }
     try {
-      const c = await caches.open("visitor-clips-v1");
-      let r = await c.match(url);
-      if (!r) { const got = await fetch(url, { mode: "cors" }); if (!got.ok) throw 0; await c.put(url, got.clone()); r = got; }
-      const u = URL.createObjectURL(await r.blob());
-      blobs.set(url, u);
-      return u;
-    } catch (e) { return url; }
+      const c = await caches.open(KEEP_AS), full = new Set([...need].map((u) => new URL(u, location.href).href));
+      for (const r of await c.keys()) if (!full.has(r.url)) await c.delete(r);
+      await caches.delete("visitor-clips-v1");
+    } catch (e) { /* 저장소를 못 쓰면 그때그때 내려받는다 */ }
   }
   function invite() {
     v.pause(); v.removeAttribute("src"); v.load();
@@ -49,37 +59,49 @@ function qrSVG(text) {
   async function next() {
     const me = ++turn;
     clearTimeout(timer);
-    if (!queue.length) { await sync(false); if (me !== turn) return; queue = lap(); }
+    if (!queue.length) { await sync(false); if (me !== turn) return; queue = lap(); tidy(); }
     const it = fresh.shift() || queue.shift();
     if (it.invite) { invite(); timer = setTimeout(next, INVITE_SEC * 1000); return; }
-    const src = it.visitor ? await local(it.visitor.video_url) : mediaURL(it.film.video);
+    const src = await local(urlOf(it));
     if (me !== turn) return;
     between.hidden = true; stage.hidden = false;
     stage.classList.toggle("visitor", !!it.visitor);
     side.hidden = $("p-ai").hidden = !it.visitor;
     if (it.visitor) {
       const g = it.visitor, l = lines.find((x) => x.id === g.line_id);
-      side.innerHTML = `<p class="p-who">2026 관람객의 하루</p><h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
-        ${g.doing ? `<p class="p-day">${esc(g.doing)}</p>` : ""}${l ? pairHTML(l) : ""}<div class="join">${qrSVG(joinURL())}<p><b>나의 하루도 기록하기</b>휴대폰 카메라로 찍어 주세요</p></div>`;
+      side.innerHTML = `<div><p class="p-who">2026 관람객의 하루</p><h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
+        ${g.doing ? `<p class="p-day">${esc(g.doing)}</p>` : ""}${l ? pairHTML(l) : ""}<div class="join">${qrSVG(joinURL())}<p><b>나의 하루도 기록하기</b>휴대폰 카메라로 찍어 주세요</p></div></div>`;
+      const box = side.firstElementChild, room = side.clientHeight * 0.9;             // 글이 길면 종이에 들어올 만큼 줄인다
+      if (box.offsetHeight > room) box.style.zoom = room / box.offsetHeight;
     }
     v.dataset.left = it.visitor ? "1" : "0";      // 짧은 관람객 영상은 두 번 보여 준다
     v.src = src;
     v.play().catch(() => {});
+    const soon = fresh[0] || queue.find((x) => !x.invite);     // 다음 영상을 미리 받아 둔다
+    if (soon) local(urlOf(soon));
   }
   v.addEventListener("ended", () => { if (v.dataset.left === "1") { v.dataset.left = "0"; v.currentTime = 0; v.play().catch(() => {}); } else next(); });
   v.addEventListener("error", () => { if (v.getAttribute("src")) timer = setTimeout(next, 1500); });
-  const begin = () => {
-    $("overlay").hidden = true;
+  const awake = () => navigator.wakeLock?.request("screen").catch(() => {});     // 화면이 꺼지지 않게 한다
+  const begin = async () => {
+    $("start").disabled = true; $("start").textContent = "영상을 불러오는 중입니다";
     document.documentElement.requestFullscreen?.().catch(() => {});
-    navigator.wakeLock?.request("screen").catch(() => {});
+    awake();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
+    if (films[0]) await local(urlOf({ film: films[0] }));
+    $("overlay").hidden = true;
+    document.body.classList.add("on");
     queue = lap(); next();
     setInterval(() => sync(false), 45000);
   };
+  let rest = 0;                                  // 마우스를 움직일 때만 단추와 화살표를 보여 준다
+  ["mousemove", "touchstart", "keydown"].forEach((n) => addEventListener(n, () => { document.body.classList.add("awake"); clearTimeout(rest); rest = setTimeout(() => document.body.classList.remove("awake"), 2500); }, { passive: true }));
   $("start").onclick = begin;
   $("fs").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
   $("skip").onclick = next;
   const names = () => { $("list").textContent = `${films.map((w) => `${firstYear(w)} ${w.person}`).join(", ")}${visitors.length ? `, 그리고 관람객 ${Math.min(LOOP, visitors.length)}명의 하루` : ""}`; };
   names(); $("start").hidden = false;
+  if (films[0]) local(urlOf({ film: films[0] }));
   await sync(true);
   names();
 })();

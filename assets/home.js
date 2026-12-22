@@ -69,6 +69,7 @@
     paintAge(true);
   });
   paintAge(false);
+  $("all-six").onclick = (e) => { if (!wide.matches) { e.preventDefault(); open(cast[0].id); } };   // 휴대폰에서는 가로 영상 대신 세로 장면을 이어 본다
   $("rest-open").onclick = () => { const r = $("rest"); r.hidden = !r.hidden; $("rest-open").setAttribute("aria-expanded", !r.hidden); };
 
   /* ---------- 관람객의 하루 ---------- */

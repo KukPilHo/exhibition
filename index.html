@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
-  <script>/* 예전 주소로 들어온 경우 */ if (location.hash === "#today") location.replace("today.html#write"); if (location.hash === "#gallery") location.replace("today.html");</script>
+  <script>/* 예전 주소로 들어온 경우 */ if (/^#(today|gallery)$/.test(location.hash)) location.replace("today.html" + location.search);</script>
 </head>
 <body class="home">
   <header class="bar">
@@ -37,7 +37,7 @@
       <ul class="people" id="people"></ul>
       <ul class="roll" id="same" hidden></ul>
       <div class="meet-more">
-        <a class="link" href="play.html">여섯 사람의 하루를 한 번에 이어 보기</a>
+        <a class="link" id="all-six" href="play.html">여섯 사람의 하루를 한 번에 이어 보기</a>
         <button class="link" type="button" id="rest-open" aria-expanded="false" aria-controls="rest">영상 없이 장면만 고른 열한 사람</button>
       </div>
       <ul class="roll" id="rest" hidden></ul>

@@ -127,14 +127,14 @@ async function loadSeats(awake = false) {
   try { SEATS = await (awake ? apiAwake("/state") : api("/state")); } catch (e) { /* 서버가 쉬는 중이면 모르는 채로 둔다 */ }
   return SEATS;
 }
-function seatText() {
-  if (!API_BASE) return "";
-  if (!SEATS) return "";
-  if (needCode()) return "영상은 전시장 QR로 들어오면 만들 수 있습니다";
-  if (SEATS.left <= 0) return "영상 자리는 모두 찼고 원문 카드를 드립니다";
-  if (SEATS.today_left <= 0) return "오늘 영상 자리는 모두 찼습니다";
-  if (SEATS.paused) return "영상은 잠시 뒤에 만들어집니다";
-  return `영상 자리 ${SEATS.today_left}개 남음${SEATS.live ? "" : " (시험 운영)"}`;
+function seatText(full) {                       // 아래 종이에는 짧게, 카드만 드릴 때는 이유를 온전한 문장으로
+  if (!API_BASE || !SEATS) return "";
+  const [short, why] = needCode() ? ["영상은 전시장에서만", "영상은 전시장에 있는 QR로 들어와야 만들 수 있습니다. "]
+    : SEATS.left <= 0 ? ["영상 자리 마감", "영상 자리가 모두 찼습니다. "]
+    : SEATS.today_left <= 0 ? ["오늘 영상 자리 마감", "오늘 영상 자리가 모두 찼습니다. "]
+    : SEATS.paused ? ["영상은 조금 뒤에", ""]
+    : [`영상 자리 ${SEATS.today_left}개 남음${SEATS.live ? "" : " (시험)"}`, ""];
+  return full ? why : short;
 }
 function etaText(v) {
   if (!SEATS || !SEATS.typical_sec) return "몇 분 걸릴 수 있습니다.";
@@ -154,7 +154,7 @@ const VIDEO_TEXT = (v) => ({
     : v.reason === "required" ? ["나의 모습과 있던 곳이 필요합니다", "두 가지를 적으면 영상도 만들어집니다."] : ["영상 요청을 받지 못했습니다", "적은 내용을 확인하고 다시 적어 보세요."],
   capped: ["오늘 영상 자리가 모두 찼습니다", "아래 원문 카드는 그대로 남습니다."],
   closed: ["영상 자리가 모두 찼습니다", "아래 원문 카드는 그대로 남습니다."],
-  already: ["이 휴대폰으로는 이미 영상을 만들었습니다", "한 사람이 한 편씩 만들 수 있습니다. 카드는 몇 장이든 받을 수 있습니다."],
+  already: ["이미 영상을 만들었습니다", "한 사람이 한 편씩 만들 수 있습니다. 카드는 몇 장이든 받을 수 있습니다."],
   no_code: ["원문 카드만 만들었습니다", "영상은 전시장 QR로 들어왔을 때 만들 수 있습니다."],
   removed: ["영상을 지웠습니다", "영상과 적은 문장이 서버에서 지워졌습니다."],
   not_ready: ["영상 접수를 준비하고 있습니다", "아래 원문 카드는 그대로 남습니다."],
@@ -211,7 +211,9 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   if (draft.part === "지금") { draft.date = today; draft.time = nowTime(); }
   if (!draft.age) draft.age = store.get("age", null);
   let step = 0, mode = "write", current = null, open = false, depth = 0, skip = false, from = null, rolled = 0, sawVideo = null;   // depth: 종이를 연 뒤 쌓은 뒤로 가기 수
-  const canVideo = () => !!API_BASE && (SEATS === null || seatsOpen());                         // 자리를 아직 모르면 묻고, 보낼 때 서버가 정한다
+  const used = () => readMine().some((r) => r.video && ["done", "removed", "already", ...BUSY].includes(r.video.status));        // 영상은 한 사람에 한 편
+  const canVideo = () => !!API_BASE && !used() && (SEATS === null || seatsOpen());                         // 자리를 아직 모르면 묻고, 보낼 때 서버가 정한다
+  let replacing = null;                                                                           // 고쳐서 다시 적는 중인 기록
   const wantsVideo = () => canVideo() && !draft.card;
   const steps = () => ["age", "place", "doing", ...(canVideo() ? ["look"] : []), "worry", "done"];
   const save = () => store.set("draft", draft);
@@ -236,7 +238,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       ${[["사람", [...LOOKS[0], ...LOOKS[2]]], ["머리", LOOKS[1]], ["옷", LOOKS[3]], ["옷 색", LOOKS[4]]].map(([name, row]) => `<div class="pick" role="group" aria-label="${name}"><span>${name}</span><div class="chips">${row.map((t) =>
         `<button type="button" class="chip${SWATCH[t] ? " dye" : ""}" data-look="${t}" aria-pressed="${lookSet().has(t)}"${SWATCH[t] ? ` aria-label="${t}" title="${t}" style="--dye:${SWATCH[t]}"` : ""}>${SWATCH[t] ? "" : t.replace(/ ?머리$/, "")}</button>`).join("")}</div></div>`).join("")}
       <p><button type="button" class="link" data-act="card-only">영상 없이 원문 카드만 받을게요</button></p>`,
-    worry: () => `<h2>마음에 걸린 일이 있었나요?</h2><p class="hint">나만 볼 수 있습니다. 적지 않아도 됩니다.</p>
+    worry: () => `<h2>마음에 걸린 일이 있었나요?</h2><p class="hint">다른 관람객에게는 보이지 않습니다. 적지 않아도 됩니다.</p>
       ${field("worry", "마음에 걸린 일", "마음에 걸린 일", 80, "done")}${chips(WORRIES, (t) => draft.worry === t, "worry")}`,
     done: () => `<h2>${wantsVideo() ? "이 하루로 영상을 만들까요?" : "이 하루로 카드를 만들까요?"}</h2>
       ${wantsVideo() ? `<fieldset class="publish"><legend>완성된 영상을 어디에 둘까요?</legend>
@@ -244,11 +246,12 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
         <label><input type="radio" name="publish" value="no"${draft.publish === false ? " checked" : ""}><span><b>나만 보기</b>영상 주소를 아는 사람만 볼 수 있습니다.</span></label></fieldset>
         ${SEATS && !SEATS.live ? '<p class="hint">지금은 시험 운영 중이라 내 하루 대신 시험 영상이 나옵니다.</p>' : ""}
         <details class="p-more"><summary>적은 내용을 이렇게 씁니다</summary>
-          <p>이름, 연락처, 사진은 받지 않습니다. 나이는 이 휴대폰 안에서만 씁니다.</p>
+          <p>이름, 연락처, 사진은 받지 않습니다. 나이는 이 ${HERE} 안에서만 씁니다.</p>
           <p>나의 모습, 때와 곳, 하던 일, 손에 든 것은 AI 영상 서비스(힉스필드)로 보내 영상을 만듭니다.</p>
           <p>마음에 걸린 일은 우리 서버에서 영상의 분위기를 고르는 데만 쓰고, AI 영상 서비스로 보내지 않습니다.</p>
-          <p>영상은 언제든 공개를 끄거나 지울 수 있습니다.</p></details>`
-    : `<p class="hint">${API_BASE && canVideo() ? "가장 가까운 소설 속 하루를 찾아 원문 한 줄과 함께 카드로 드립니다." : `${esc(seatText() || "가장 가까운 소설 속 하루를 찾아 원문 카드로 드립니다")}.`} 적은 내용은 이 휴대폰에만 남습니다.</p>
+          <p>전시를 운영하는 기획자는 관리 화면에서 적은 문장을 볼 수 있습니다.</p>
+          <p>영상은 언제든 공개를 끄거나 지울 수 있습니다. 지우면 적은 문장도 서버에서 지워집니다.</p></details>`
+    : `<p class="hint">${esc(used() ? "영상은 한 사람이 한 편씩 만들 수 있습니다. " : seatText(true))}가장 가까운 소설 속 하루를 찾아 원문 한 줄과 함께 카드로 드립니다. 적은 내용은 이 ${HERE}에만 남습니다.</p>
       ${draft.card && canVideo() ? '<p><button type="button" class="link" data-act="with-video">영상도 만들게요</button></p>' : ""}`}`,
   };
   const NEXT = () => (steps()[step] === "done" ? (wantsVideo() ? "영상 만들기" : "원문 카드 받기") : (steps()[step] === "worry" && !draft.worry) || (steps()[step] === "age" && !draft.age) ? "건너뛰기" : "다음");
@@ -270,7 +273,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     const key = list[step];
     sawVideo = canVideo();
     root.innerHTML = `<form class="w" novalidate>
-      <div class="w-top"><button type="button" class="round only-sheet" data-act="close" aria-label="닫기">${ICON.close}</button>
+      <div class="w-top"><button type="button" class="round only-sheet" data-act="close" aria-label="닫기">${ICON.close}</button><strong class="only-wide">나의 하루도 기록하기</strong>
         <p class="w-prog" aria-label="${list.length}단계 가운데 ${step + 1}단계">${list.map((_, i) => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</p></div>
       <div class="ms-window${key === "done" ? " full" : ""}" id="ms"></div>
       <div class="w-body" id="w-body" tabindex="-1">${VIEW[key]()}<p class="form-error" id="w-error" role="alert"></p></div>
@@ -371,7 +374,8 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       age: draft.age, appearance: wantsVideo() ? scrub(draft.look) : "", consent: wantsVideo() && draft.publish === true };
     const m = matchDay(rec, lines);
     rec.lineId = m.line.id; rec.why = m.why;
-    const list = readMine();
+    const list = readMine().filter((x) => x.id !== replacing);
+    replacing = null;
     list.unshift(rec);
     rec.stored = writeMine(list);
     store.set("draft", { ...draft, publish: null });
@@ -421,7 +425,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
           <dl><div><dt>닮은 점</dt><dd>${esc(rec.why.join(", "))}</dd></div><div><dt>다른 조건</dt><dd>${esc(l.diff)} <span class="src">(${esc(l.diffSrc)})</span></dd></div></dl></div></article>
       <div class="r-actions"><button type="button" class="btn ink" data-act="save">카드를 이미지로 저장</button>
         ${w && w.video ? `<button type="button" class="btn line" data-act="person" data-id="${esc(w.id)}">${esc(l.person)}의 하루 보기</button>` : ""}</div>
-      <p class="hint" id="card-note" role="status">${rec.stored ? "카드는 이 휴대폰에 남아 있습니다." : ""}${rec.worry ? " 저장한 이미지에는 마음에 걸린 일도 적혀 있습니다." : ""}</p>
+      <p class="hint" id="card-note" role="status">${rec.stored ? `카드는 이 ${HERE}에 남아 있습니다.` : ""}${rec.worry ? " 저장한 이미지에는 마음에 걸린 일도 적혀 있습니다." : ""}</p>
       <div class="r-list" id="r-list"></div>
       <p><button type="button" class="link" data-act="again">하루 하나 더 적기</button></p></div>`;
     drawCard();
@@ -445,11 +449,11 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     }
     const again = ["failed", "rejected"].includes(v.status), resend = v.status === "offline";
     box.innerHTML = `${trackHTML(v)}${again || resend ? `<div class="r-actions"><button type="button" class="btn ink" data-act="${resend ? "resend" : "fix"}">${resend ? "다시 보내기" : "고쳐서 다시 적기"}</button></div>` : ""}
-      ${BUSY.includes(v.status) && onWatch ? '<div class="r-actions"><button type="button" class="btn line" data-act="watch">기다리는 동안 다른 하루 보기</button></div>' : ""}`;
+      ${BUSY.includes(v.status) && onWatch ? '<div class="r-actions only-sheet"><button type="button" class="btn line" data-act="watch">기다리는 동안 다른 하루 보기</button></div>' : ""}`;
   }
   function paintList() {
     const list = readMine().filter((r) => r.id !== current.id), box = $("r-list");
-    box.innerHTML = list.length ? `<h3>이 휴대폰에 남긴 다른 하루</h3><ul>${list.map((r) => {
+    box.innerHTML = list.length ? `<h3>이 ${HERE}에 남긴 다른 하루</h3><ul>${list.map((r) => {
       const l = lines.find((x) => x.id === r.lineId);
       return `<li><button type="button" class="r-open" data-act="open" data-id="${r.id}"><b>${esc(clock(r.time))} ${esc(r.place)}</b><span>${esc(dateKo(r.date))}${l ? `, ${esc(l.person)}의 하루와 가까움` : ""}</span></button><button type="button" class="link" data-act="drop" data-id="${r.id}">지우기</button></li>`;
     }).join("")}</ul>` : "";
@@ -466,6 +470,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     if (a === "resend") requestVideo(current);
     if (a === "fix" || a === "again") {
       if (a === "again") draft = { ...fresh(), age: draft.age, look: draft.look, card: draft.card };
+      else replacing = current.id;                 // 만들지 못한 기록은 새로 적은 하루로 바꾼다
       mode = "write"; step = a === "fix" ? steps().indexOf("doing") : 1; save(); renderWrite(true);
     }
     if (a === "open") { const r = readMine().find((x) => x.id === Number(b.dataset.id)); if (r) { r.stored = true; show(r); } }
@@ -475,7 +480,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   /* ---------- 열고 닫기 (컴퓨터에서는 오른쪽에 늘 펼쳐져 있다) ---------- */
   const api_ = {
     open(which = "write") {
-      const last = readMine()[0];
+      const st = api_.state(), last = st.going || st.done || readMine()[0];        // 영상이 있는 하루를 먼저 보여 준다
       if (which === "mine" && last) { last.stored = true; if (!current || current.id !== last.id || mode !== "mine") show(last, false); }
       else if (which === "write" && mode !== "write") { mode = "write"; step = 0; renderWrite(); }
       const target = () => root.querySelector(".w-body, .card") || root;
@@ -524,7 +529,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
 
 /* ---------------- 카드를 1080x1350 이미지로 저장 ---------------- */
 async function saveCardImage(rec, l) {
-  const W = 1080, H = 1350, X = 72, IN = W - X * 2, SERIF = '"Noto Serif KR", AppleMyungjo, serif', SANS = '-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+  const W = 1080, H = 1350, X = 72, IN = W - X * 2, SERIF = '"Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, serif', SANS = '-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   const INK = "#1b2733", INK2 = "#56626f", BLUE = "#3b5d78", LINE = "rgba(104,136,161,0.75)";
   const who = `${l.year} ${l.book} ${l.person}, ${l.ageText}`;
   if (document.fonts && document.fonts.load) {

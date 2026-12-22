@@ -96,7 +96,7 @@
   near.addEventListener("click", (e) => { if (e.target.id === "near-open") { hands(); open(at); } });
 
   /* ---------- 관람객 목록 ---------- */
-  let known = null, signature = "";
+  let known = null, signature = null;
   function paintWall(days) {
     $("all").hidden = days.length < 2;
     $("wall").innerHTML = days.map((x) => `<li><button type="button" class="w-item" data-key="${esc(x.key)}"><img src="${esc(x.still)}" alt="" loading="lazy" width="360" height="640"><b>${esc(x.when)}</b><span>${esc(x.g.place)}</span></button></li>`).join("");
@@ -151,7 +151,7 @@
   route();
   addEventListener("hashchange", route);
   const cached = store.get("gallery", []);
-  if (cached.length) show(cached); else setTimeout(() => { if (known === null && !signature) { signature = "novels"; render(novels, 0); paintHold(); title.textContent = "관람객의 하루를 불러오는 중입니다"; } }, 1200);
+  if (cached.length) show(cached); else setTimeout(() => { if (known === null && signature === null) { signature = ""; render(novels, 0); paintHold(); title.textContent = "관람객의 하루를 불러오는 중입니다"; } }, 1200);
   loadSeats(true).then(() => { paintPeek(); paper.refresh(); });       // 첫 요청이 쉬고 있던 서버를 깨운다
   load(true);
   setInterval(() => { if (!document.hidden) load(false); }, 45000);

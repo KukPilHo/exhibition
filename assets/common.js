@@ -51,7 +51,9 @@ function sameAge(n, works) {
   return { hit, text: `소설 속에 ${ageName(n)}${batchim(ageName(n)) ? "은" : "는"} 없습니다. ${near.length === 2 ? `${near[0]}고 ${near[1]}습니다.` : `${near[0]}습니다.`}` };
 }
 
-/* ---------------- 이 휴대폰에 남는 기록 ---------------- */
+const HERE = matchMedia("(pointer: coarse)").matches ? "휴대폰" : "컴퓨터";     // 안내 글에서 부르는 이름
+
+/* ---------------- 이 기기에 남는 기록 ---------------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem(`exhibit20s.${k}`); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(`exhibit20s.${k}`, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -165,7 +167,7 @@ addEventListener("popstate", (e) => {
 // items: [{ video, still, sound, subs, head, when, where, kind, text:[{head,text}], more, count }]
 // 휴대폰은 위에 영상, 아래에 종이. 컴퓨터는 왼쪽 영상, 오른쪽 종이
 const Viewer = (() => {
-  let dlg, items = [], at = 0, opts = {}, raf = 0, muted = false;
+  let dlg, items = [], at = 0, opts = {}, raf = 0, muted = false, blocked = false;
   const q = (s) => dlg.querySelector(s);
   function build() {
     dlg = document.createElement("dialog");
@@ -190,8 +192,8 @@ const Viewer = (() => {
       if (a === "close") closeLayer();
       if (a === "prev") go(at - 1);
       if (a === "next") next();
-      if (a === "toggle") { if (video.paused) video.play().catch(() => {}); else video.pause(); }
-      if (a === "sound") { muted = !muted; video.muted = muted; paintSound(); }
+      if (a === "toggle") { if (video.paused) play(); else video.pause(); }
+      if (a === "sound") { muted = !muted; blocked = false; video.muted = muted; paintSound(); }
       if (a === "more") unfold(!dlg.classList.contains("more"));
     });
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeLayer(); });
@@ -199,7 +201,7 @@ const Viewer = (() => {
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") go(at - 1);
     });
-    dlg.addEventListener("toggle", (e) => { if (e.target.open && !dlg.classList.contains("more")) unfold(true); }, true);   // 출처를 열면 종이도 펼친다
+    dlg.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS" && e.target.open && !dlg.classList.contains("more")) unfold(true); }, true);   // 출처를 열면 종이도 펼친다
     let x0 = null, y0 = 0;                      // 영상을 옆으로 밀어 넘기기
     q(".v-screen").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     q(".v-screen").addEventListener("touchend", (e) => {
@@ -210,7 +212,17 @@ const Viewer = (() => {
     });
     const mark = () => { const b = q(".v-state"); b.classList.toggle("paused", video.paused); b.innerHTML = video.paused ? ICON.play : ""; };
     ["play", "pause", "ended", "loadstart"].forEach((n) => video.addEventListener(n, mark));
-    video.addEventListener("play", tick);
+    ["play", "seeked"].forEach((n) => video.addEventListener(n, tick));
+    video.addEventListener("ended", () => q(".v-next").classList.add("hint"));   // 다 본 뒤에는 다음 단추가 밝아진다
+  }
+  function play() {
+    const video = q("video");
+    video.play().catch((e) => {                 // 소리 있는 자동 재생이 막히면 소리 없이 틀고, 소리 켜기를 글로 보여 준다
+      if (!e || e.name !== "NotAllowedError" || video.muted) return;
+      muted = blocked = video.muted = true;
+      paintSound();
+      video.play().catch(() => {});
+    });
   }
   function tick() {                             // 자막을 말하는 시각에 맞춰 띄운다
     cancelAnimationFrame(raf);
@@ -237,18 +249,20 @@ const Viewer = (() => {
   function paintSound() {
     const b = q(".v-sound");
     b.hidden = !items[at].sound;
-    b.innerHTML = muted ? ICON.mute : ICON.sound;
+    b.innerHTML = `${muted ? ICON.mute : ICON.sound}${blocked ? "<span>소리 켜기</span>" : ""}`;
+    b.classList.toggle("spell", blocked);
     b.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
   }
   function paint() {
     const it = items[at], video = q("video");
     q(".subs").innerHTML = "";
     video.poster = it.still;
-    video.style.objectPosition = `50% ${it.focus ?? 25}%`;
+    video.style.objectPosition = `50% ${it.focus ?? 12}%`;
     video.loop = !it.sound;
     video.muted = it.sound ? muted : true;
     video.src = it.video;
-    video.play().catch(() => {});
+    q(".v-next").classList.remove("hint");
+    play();
     q(".v-seg").innerHTML = it.count ? Array.from({ length: it.count[1] }, (_, i) => `<i class="${i < it.count[0] ? "on" : ""}"></i>`).join("") : "";
     q(".v-text").innerHTML = it.html;
     unfold(false);
