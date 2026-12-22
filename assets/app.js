@@ -1,6 +1,7 @@
 // 전시 사이트 공통 스크립트
 // data/works.json: 구간과 인물, data/days.json: 원문 카드 짝짓기용 장면
 const STATUS = {
+  final: "공개",
   draft: "초안 공개",
   included: "앞 장에 포함",
   inprogress: "제작 중",
