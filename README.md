@@ -59,8 +59,9 @@
 ## 배포
 
 1. 이 저장소의 `main`이 바뀌면 Render 대시보드에서 `exhibition-20s` -> Manual Deploy를 누릅니다.
-2. 처음 만들 때는 New -> Blueprint에서 이 저장소를 연결합니다. `render.yaml` 설정대로 만들어집니다.
-3. Render 무료 작업공간은 한 달에 나가는 트래픽이 5GB입니다(https://render.com/docs/outbound-bandwidth). 휴대폰에서는 짧은 세로 장면만 내려받고, 전시장 TV는 영상을 한 번만 받아 저장해 두고 되풀이해 씁니다. 관람객이 많이 몰릴 것 같으면 `videos/`를 다른 곳(GitHub Pages 등)에 올리고 `data/works.json` 맨 위 `"mediaBase"`에 그 주소를 넣으면 모든 영상이 그곳에서 재생됩니다.
+2. 관람객 영상 켜기: `data/works.json` 맨 위 `"apiBase"`에 `https://exhibition-generator.onrender.com`을 넣고 다시 배포합니다. 비워 두면 영상 요청 없이 원문 카드만 드리고, 화면 문구도 거기에 맞게 바뀝니다. 2026년 12월 23일 공개 때는 비워 두었습니다.
+3. 처음 만들 때는 New -> Blueprint에서 이 저장소를 연결합니다. `render.yaml` 설정대로 만들어집니다.
+4. Render 무료 작업공간은 한 달에 나가는 트래픽이 5GB입니다(https://render.com/docs/outbound-bandwidth). 휴대폰에서는 짧은 세로 장면만 내려받고, 전시장 TV는 영상을 한 번만 받아 저장해 두고 되풀이해 씁니다. 관람객이 많이 몰릴 것 같으면 `videos/`를 다른 곳(GitHub Pages 등)에 올리고 `data/works.json` 맨 위 `"mediaBase"`에 그 주소를 넣으면 모든 영상이 그곳에서 재생됩니다.
 
 ## 확인할 것
 

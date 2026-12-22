@@ -52,7 +52,7 @@ function qrSVG(text) {
   }
   function invite() {
     v.pause(); v.removeAttribute("src"); v.load();
-    between.innerHTML = `<div><h2>그렇다면 나의 하루는?</h2><p>휴대폰 카메라로 QR을 찍으면 다른 관람객의 하루를 보고, 나의 하루도 기록할 수 있습니다.</p>
+    between.innerHTML = `<div><h2>그렇다면 나의 하루는?</h2><p>휴대폰 카메라로 QR을 찍으면 다른 사람의 하루를 보고, 나의 하루도 기록할 수 있습니다.</p>
       <p class="count">${visitors.length ? `지금까지 ${visitors.length}명이 하루를 남겼습니다.` : "첫 번째 하루를 기다리고 있습니다."}</p></div>${qrSVG(joinURL())}`;
     between.hidden = false; stage.hidden = true;
   }

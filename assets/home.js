@@ -79,8 +79,11 @@
     $("then-lead").textContent = `관람객이 적은 하루도 짧은 영상이 되어 전시에 걸립니다. 지금까지 ${list.length}명이 남겼습니다.`;
     $("days").innerHTML = list.slice(0, 8).map((g) => `<li><a class="frame" href="day.html#${esc(g.id)}" aria-label="${esc(`${clock(g.day_time)} ${g.place}`)}">${frameHTML({ still: stillOf(g.video_url), when: clock(g.day_time) })}</a><p>${esc(g.place)}</p></li>`).join("");
   }
-  days(store.get("gallery", []));
-  if (API_BASE) apiAwake("/gallery").then((l) => { if (Array.isArray(l)) { store.set("gallery", l.slice(0, 60)); days(l); } }).catch(() => {});
+  if (API_BASE) {                                 // 관람객 영상을 켰을 때만
+    $("then-lead").textContent = "관람객이 적은 하루도 짧은 영상이 되어 전시에 걸립니다.";
+    days(store.get("gallery", []));
+    apiAwake("/gallery").then((l) => { if (Array.isArray(l)) { store.set("gallery", l.slice(0, 60)); days(l); } }).catch(() => {});
+  }
 
   /* ---------- 기획자의 하루 ---------- */
   try {

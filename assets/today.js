@@ -106,7 +106,7 @@
     known = list;
     const sig = list.map((g) => g.id).join();
     const days = list.map(visitor).sort((a, b) => a.t - b.t);          // 새벽부터 밤까지, 하루의 순서로 늘어놓는다
-    title.textContent = list.length ? `관람객 ${list.length}명이 하루를 남겼습니다` : "첫 번째 하루를 기다리고 있습니다";
+    title.textContent = list.length ? `관람객 ${list.length}명이 하루를 남겼습니다` : API_BASE ? "첫 번째 하루를 기다리고 있습니다" : "소설 속 여섯 사람의 하루";
     if (sig === signature && !focus) return;
     signature = sig;
     const next = days.length < 3 ? [...days, ...novels] : days;       // 아직 적을 때는 소설 속 사람들이 뒤를 잇는다
@@ -150,7 +150,7 @@
   };
   route();
   addEventListener("hashchange", route);
-  const cached = store.get("gallery", []);
+  const cached = API_BASE ? store.get("gallery", []) : [];
   if (cached.length) show(cached); else setTimeout(() => { if (known === null && signature === null) { signature = ""; render(novels, 0); paintHold(); title.textContent = "관람객의 하루를 불러오는 중입니다"; } }, 1200);
   loadSeats(true).then(() => { paintPeek(); paper.refresh(); });       // 첫 요청이 쉬고 있던 서버를 깨운다
   load(true);
