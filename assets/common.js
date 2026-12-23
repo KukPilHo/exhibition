@@ -148,9 +148,60 @@ const ICON = {
 
 /* ---------------- 세로 화면 한 장 ---------------- */
 // 전시 영상과 같은 모양: 왼쪽 위 AI 재현, 오른쪽 위 시각, 아래 자막
-const frameHTML = ({ still, when, subs = [], mine }) => `<img src="${esc(still)}" alt="" loading="lazy" decoding="async" width="360" height="640">
+const linesHTML = (lines) => lines.map((s) => `<span>${esc(s)}</span>`).join("");
+const frameHTML = ({ still, when, at, pages = [], subs = [], mine, voice }) => `<img src="${esc(still)}" alt="" loading="lazy" decoding="async" width="360" height="640">
   <span class="ai">AI 재현</span>${when ? `<span class="when">${esc(when)}</span>` : ""}${mine ? '<span class="mine-tag">내 하루</span>' : ""}
-  ${subs.length ? `<span class="subs">${subs.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}`;
+  ${subs.length ? `<span class="subs">${linesHTML(subs)}</span>` : ""}${at || pages.length ? `<span class="subs told">${at ? `<b class="at">${esc(at)}</b>` : ""}<span class="lines">${linesHTML(pages[0] || [])}</span>${voice ? `<span class="hear">${ICON.sound}눌러서 목소리 듣기</span>` : ""}</span>` : ""}`;
+
+// 글을 문장으로 나눈다. 3.5시간처럼 띄지 않은 점에서는 나누지 않는다
+const sentences = (text) => String(text || "").split(/\n+/).flatMap((p) => p.replace(/\s+/g, " ").trim().match(/[^.!?…]+(?:[.!?…]+(?=[^\s.!?…])[^.!?…]+)*[.!?…]*/g) || []).map((s) => s.trim()).filter(Boolean);
+// 두 줄 자막은 길이가 비슷하게, 되도록 쉼표 뒤에서 나눈다 (한 낱말만 아랫줄로 떨어지지 않게)
+function evenLines(lines, per) {
+  if (lines.length !== 2) return lines;
+  const words = lines.join(" ").split(" ");
+  let best = lines, low = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), cost = Math.max(a.length, b.length) - (/[,，]$/.test(a) ? 5 : 0);
+    if (Math.max(a.length, b.length) <= per && cost < low) { low = cost; best = [a, b]; }
+  }
+  return best;
+}
+// 긴 글을 자막처럼 나눈다: 어절을 끊지 않고 한 줄에 per자까지, 한 번에 rows줄까지. 문장이 끝나면 다음 자막으로 넘긴다
+function subPages(text, per = 16, rows = 2) {
+  const pages = [];
+  for (const s of sentences(text)) {
+    const lines = [];
+    let line = "";
+    for (const w of s.split(" ")) {
+      if (line && `${line} ${w}`.length > per) { lines.push(line); line = w; } else line = line ? `${line} ${w}` : w;
+    }
+    if (line) lines.push(line);
+    for (let i = 0; i < lines.length; i += rows) pages.push(evenLines(lines.slice(i, i + rows), per));
+  }
+  return pages;
+}
+
+const linesOf = (text, per = 14) => subPages(text, per, 99).flat();                 // 한마디처럼 짧은 말은 한 번에 다 보여 준다
+const readSec = (lines) => Math.max(2, lines.join("").length / 8 + 0.7);            // 자막 한 장을 읽는 시간
+// 관람객 영상의 자막: 목소리가 있으면 그 말을, 없으면 적은 글을 차례로. 5초 영상이 되풀이되는 동안에도 글은 이어진다
+const toldText = (g) => g.story || [g.doing, g.holding].filter(Boolean).join(", ");
+function toldSubs(g, per = 16) {
+  if (g.say) return { subs: [[0, 999, linesOf(g.say, Math.min(per, 14))]] };
+  let t = 0;
+  const subs = subPages(toldText(g), per).map((p) => { const a = t; t += readSec(p); return [a, t, p]; });
+  return { subs, span: t };
+}
+
+// 완성된 내 영상 한 장. 목소리가 있으면 소리 없이 먼저 돌고, 가운데 단추를 누르면 처음부터 소리를 켜고 튼다
+const clipHTML = (url, say, cls = "") => `<video${cls ? ` class="${cls}"` : ""} src="${esc(url)}" poster="${esc(stillOf(url))}" muted autoplay loop playsinline controls></video><span class="ai">AI 재현</span>
+  ${say ? `<span class="subs">${linesHTML(linesOf(say))}</span><button class="hear big" type="button" data-hear>${ICON.sound}소리 켜고 보기</button>` : ""}`;
+addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hear]"), v = b && b.parentElement.querySelector("video");
+  if (!v) return;
+  v.muted = false; v.currentTime = 0; b.hidden = true;
+  v.play().catch(() => { v.muted = true; b.hidden = false; });
+});
+addEventListener("volumechange", (e) => { const b = e.target.parentElement && e.target.parentElement.querySelector("[data-hear]"); if (b) b.hidden = !e.target.muted; }, true);     // 영상의 소리 단추로 켜고 꺼도 따라간다
 
 // 화면 안에 소리 없는 미리보기를 붙이거나 뗀다. 한 번에 필요한 것만 내려받는다
 function attachClip(frame, src, { loop = true, onEnd, fallback } = {}) {
@@ -188,10 +239,10 @@ addEventListener("popstate", (e) => {
 });
 
 /* ---------------- 이어 보기: 화면과 종이 ---------------- */
-// items: [{ video, still, sound, subs, head, when, where, kind, text:[{head,text}], more, count }]
+// items: [{ video, still, sound, voice, subs, span, html, count, turn, nextLabel, onNext }]
 // 휴대폰은 위에 영상, 아래에 종이. 컴퓨터는 왼쪽 영상, 오른쪽 종이
 const Viewer = (() => {
-  let dlg, items = [], at = 0, opts = {}, raf = 0, muted = false, blocked = false;
+  let dlg, items = [], at = 0, opts = {}, raf = 0, muted = false, blocked = false, laps = 0, seen = 0, locked = false;
   const q = (s) => dlg.querySelector(s);
   function build() {
     dlg = document.createElement("dialog");
@@ -199,7 +250,8 @@ const Viewer = (() => {
     dlg.setAttribute("aria-label", "이어 보기");
     dlg.innerHTML = `<div class="v-screen">
         <div class="v-frame"><video class="v-video" playsinline preload="auto"></video><span class="ai">AI 재현</span><div class="subs" aria-live="off"></div>
-          <button class="v-state" type="button" data-v="toggle" aria-label="재생 또는 멈춤"></button></div>
+          <button class="v-state" type="button" data-v="toggle" aria-label="재생 또는 멈춤"></button>
+          <button class="hear big" type="button" data-v="sound" hidden>${ICON.sound}소리 켜고 보기</button></div>
         <button class="round v-close" type="button" data-v="close" aria-label="닫기">${ICON.close}</button>
         <button class="round v-sound" type="button" data-v="sound"></button>
         <button class="round v-prev" type="button" data-v="prev" aria-label="이전">${ICON.prev}</button>
@@ -217,7 +269,12 @@ const Viewer = (() => {
       if (a === "prev") go(at - 1);
       if (a === "next") next();
       if (a === "toggle") { if (video.paused) play(); else video.pause(); }
-      if (a === "sound") { muted = !muted; blocked = false; video.muted = muted; paintSound(); }
+      if (a === "sound") {
+        const again = muted && (blocked || video.ended || items[at].voice);       // 짧은 말을 놓치지 않게, 소리를 켜면 처음부터 다시 튼다
+        muted = !muted; blocked = false; video.muted = muted;
+        if (again) { video.currentTime = 0; play(); }
+        paintSound();
+      }
       if (a === "more") unfold(!dlg.classList.contains("more"));
     });
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeLayer(); });
@@ -250,11 +307,13 @@ const Viewer = (() => {
   }
   function tick() {                             // 자막을 말하는 시각에 맞춰 띄운다
     cancelAnimationFrame(raf);
-    const video = q("video"), box = q(".subs"), subs = items[at].subs || [];
+    const video = q("video"), box = q(".subs"), { subs = [], span = 0 } = items[at];
     let last = null;
     const step = () => {
-      const t = video.currentTime, cur = subs.find(([a, b]) => t >= a && t <= b) || null;
-      if (cur !== last) { last = cur; box.innerHTML = cur ? cur[2].map((s) => `<span>${esc(s)}</span>`).join("") : ""; }
+      if (video.currentTime < seen - 0.5) laps += 1;           // 짧은 영상이 되풀이되어도 자막은 이어 간다
+      seen = video.currentTime;
+      const t = span ? (laps * (video.duration || 0) + seen) % span : seen, cur = subs.find(([a, b]) => t >= a && t <= b) || null;
+      if (cur !== last) { last = cur; box.innerHTML = cur ? linesHTML(cur[2]) : ""; }
       if (!video.paused && !video.ended && dlg.open) raf = requestAnimationFrame(step);
     };
     step();
@@ -276,9 +335,11 @@ const Viewer = (() => {
     b.innerHTML = `${muted ? ICON.mute : ICON.sound}${blocked ? "<span>소리 켜기</span>" : ""}`;
     b.classList.toggle("spell", blocked);
     b.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
+    q(".v-frame .hear").hidden = !(items[at].voice && muted);          // 말하는 영상인데 소리가 꺼져 있으면 한가운데에 알린다
   }
   function paint() {
     const it = items[at], video = q("video");
+    laps = seen = 0;
     q(".subs").innerHTML = "";
     q(".subs").classList.toggle("top", !!it.subsTop);      // 화면 아래 글씨(칠판)를 가리지 않게
     video.poster = it.still;
@@ -309,7 +370,7 @@ const Viewer = (() => {
     const y = scrollY;
     dlg.close();
     scrollTo({ top: y, behavior: "instant" });   // 닫을 때 누르던 단추로 화면이 밀리지 않게
-    document.documentElement.classList.remove("lock");
+    if (locked) document.documentElement.classList.remove("lock");            // 아래에 적는 종이가 열려 있으면 그대로 잠가 둔다
     if (opts.onClose) opts.onClose(at);
   }
   return {
@@ -318,6 +379,7 @@ const Viewer = (() => {
       items = list; opts = options; at = start;
       if (!dlg.open) {
         dlg.showModal();
+        locked = !document.documentElement.classList.contains("lock");
         document.documentElement.classList.add("lock");
         openLayer({ viewer: 1 }, shut);
       }
@@ -354,10 +416,9 @@ const pairHTML = (l) => `<p class="p-kind">가장 가까운 소설 속 하루</p
   <p class="p-who">${esc(l.year)} ${esc(l.book)} ${esc(l.person)}, ${esc(l.ageText)}</p>
   <div class="p-text"><p>${esc(l.quote)}</p></div><p class="src">원문: ${esc(l.src)}</p>`;
 const toldHTML = (g) => (g.story ? `<p class="p-story">${esc(g.story)}</p>` : g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : "");   // 직접 적은 글이 있으면 그대로 보여 준다
-const sayHTML = (g, tip = false) => (g.say ? `<p class="p-say">${esc(g.say)}</p>${tip ? '<p class="hint">영상의 소리를 켜면 목소리가 들립니다.</p>' : ""}` : "");     // 영상 속에서 한 말
-const saySubs = (g) => (g.say ? [[0, 999, [g.say]]] : []);
+const visitorItem = (g, l, more = {}) => ({ video: g.video_url, still: stillOf(g.video_url), sound: !!g.say, voice: !!g.say, ...toldSubs(g), html: visitorPaper(g, l), nextLabel: "다음 사람", ...more });
 function visitorPaper(g, l) {
-  return `<p class="p-who">2026 ${esc(whose(g))}${g.dry_run ? " (시험 영상)" : ""}</p>
+  return `<p class="p-who">2026 ${g.mine && !nameOf(g) ? "나의 하루" : esc(whose(g))}${g.dry_run ? " (시험 영상)" : ""}</p>
     <h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
     ${toldHTML(g)}
     ${l ? pairHTML(l) : ""}

@@ -86,14 +86,14 @@ function qrSVG(text) {
       const box = side.firstElementChild, room = side.clientHeight * 0.9;             // 글이 길면 종이에 들어올 만큼 줄인다
       if (box.offsetHeight > room) box.style.zoom = room / box.offsetHeight;
     }
-    $("p-subs").innerHTML = it.visitor && it.visitor.say ? `<span>${esc(it.visitor.say)}</span>` : "";
-    v.dataset.left = it.visitor ? "1" : "0";      // 짧은 관람객 영상은 두 번 보여 준다
+    $("p-subs").innerHTML = it.visitor && it.visitor.say ? linesHTML(linesOf(it.visitor.say)) : "";
+    v.dataset.left = it.visitor ? String(Math.min(4, Math.max(2, Math.ceil((toldText(it.visitor).length / 9 + 4) / 5))) - 1) : "0";      // 짧은 관람객 영상은 두 번, 적은 글이 길면 옆의 글을 다 읽을 만큼 네 번까지
     v.src = src;
     v.play().catch(() => {});
     const soon = fresh[0] || queue.find((x) => !x.invite);     // 다음 영상을 미리 받아 둔다
     if (soon) local(urlOf(soon));
   }
-  v.addEventListener("ended", () => { if (v.dataset.left === "1") { v.dataset.left = "0"; v.currentTime = 0; v.play().catch(() => {}); } else next(); });
+  v.addEventListener("ended", () => { const n = Number(v.dataset.left); if (n > 0) { v.dataset.left = String(n - 1); v.currentTime = 0; v.play().catch(() => {}); } else next(); });
   v.addEventListener("error", () => { if (v.getAttribute("src")) clearTimeout(timer), timer = setTimeout(next, 1500); });
   const awake = () => navigator.wakeLock?.request("screen").catch(() => {});     // 화면이 꺼지지 않게 한다
   const begin = async () => {

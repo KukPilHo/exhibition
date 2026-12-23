@@ -62,7 +62,15 @@ svg { display: block; }
 .when { top: 10px; right: 10px; background: rgba(18, 17, 16, .9); color: #fff; }
 .mine-tag { top: 38px; left: 10px; background: var(--paper); color: var(--ink); }
 .subs { position: absolute; z-index: 1; inset: auto 8px 8%; display: grid; gap: 3px; justify-items: center; text-align: center; pointer-events: none; }
-.subs span { max-width: 100%; padding: 5px 10px; border-radius: 5px; background: rgba(18, 17, 16, .91); color: #fff; font: 700 15px/1.35 var(--sans); }
+.subs > span:not(.lines, .hear), .lines > span { max-width: 100%; padding: 5px 10px; border-radius: 5px; background: rgba(18, 17, 16, .91); color: #fff; font: 700 15px/1.35 var(--sans); }
+/* 관람객이 적은 글: 있던 곳을 위에 적고, 글은 두 줄씩 넘어간다. 한 줄짜리 자막에서도 자리가 흔들리지 않게 두 줄 높이를 비워 둔다 */
+.told .at { font: 700 14px/1.35 var(--sans); text-shadow: 0 0 6px #000, 0 1px 3px #000; }
+.lines { display: grid; gap: 3px; align-content: start; justify-items: center; max-width: 100%; min-height: 63px; }
+/* 목소리가 있는 영상 */
+.hear { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 13px 6px 9px; border: 0; border-radius: 20px; background: var(--paper); color: var(--ink); font: 700 13px/1.3 var(--sans); white-space: nowrap; }
+.hear svg { flex: none; width: 18px; height: 18px; }
+.hear.big { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); min-height: 56px; padding: 0 22px 0 16px; border-radius: 28px; font-size: 17px; box-shadow: 0 2px 18px rgba(0, 0, 0, .45); }
+.hear.big svg { width: 26px; height: 26px; }
 
 /* ================= QR로 들어오는 화면 ================= */
 .today { --peek: 108px; }
@@ -104,6 +112,7 @@ svg { display: block; }
 .peek p { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; margin-bottom: 8px; font-size: 13px; color: var(--ink-2); }
 .peek strong { font: 600 16px/1.4 var(--serif); color: var(--ink); }
 .peek strong, .peek span { white-space: nowrap; }
+.peek [data-until] { font-size: 15px; font-weight: 700; color: var(--inkblue); font-variant-numeric: tabular-nums; }
 .peek .link { min-height: 26px; padding: 0; font-size: 13px; }
 
 @media (max-width: 350px) { .bar { gap: 8px; } .brand, .bar-link { font-size: 13px; } }
@@ -179,14 +188,42 @@ svg { display: block; }
 .r-video h2 { font-size: 20px; line-height: 1.45; margin-top: 16px; }
 .r-video p { font-size: 15px; color: var(--ink-2); }
 .r-video .frame { width: min(100%, 250px); margin: 0 auto; background: #000; }
-.track { display: grid; grid-template-columns: repeat(4, 1fr); }
-.track li { position: relative; padding-top: 22px; font-size: 13px; color: var(--ink-2); }
-.track li::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; background: var(--hair); }
-.track li::after { content: ""; position: absolute; top: 1px; left: 0; width: 12px; height: 12px; border: 1px solid var(--cell); background: var(--paper); }
-.track .past::before, .track .past::after, .track .now::after { background: var(--blue); }
-.track .now { color: var(--ink); font-weight: 700; }
-.track .now::after { animation: work 1.6s ease-in-out infinite; }
-@keyframes work { 50% { box-shadow: 0 0 0 5px rgba(104, 136, 161, .25); } }
+
+/* 만드는 동안: 걸리는 시간을 가장 크게, 원고지 열두 칸이 시간만큼 채워진다 */
+.wait-box { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.wait-box h2, .r-video .wait-box h2, .d-track .wait-box h2 { margin: 0; font-size: 18px; line-height: 1.45; }
+.wait-big, .r-video .wait-big, .d-track .wait-big { margin-top: 6px; font: 600 24px/1.25 var(--serif); color: var(--ink); }
+.wait-big b { display: block; font-size: 68px; line-height: 1.12; letter-spacing: -.03em; font-weight: 600; font-variant-numeric: lining-nums; }
+.wait-cells { display: grid; grid-template-columns: repeat(12, 1fr); width: min(100%, 420px); border-left: 1px solid var(--cell); }
+.wait-cells i { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--cell); border-left: 0; font: 600 16px/1 var(--serif); color: transparent; }
+.wait-cells .on { color: var(--ink); }
+.wait-cells .now { background: rgba(104, 136, 161, .3); animation: fill 1.6s ease-in-out infinite; }
+@keyframes fill { 50% { background: rgba(104, 136, 161, .08); } }
+.wait-left, .r-video .wait-left, .d-track .wait-left { font: 700 20px/1.4 var(--sans); color: var(--inkblue); font-variant-numeric: tabular-nums; }
+.wait-note { font-size: 15px; color: var(--ink-2); }
+.making { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; background: var(--paper); color: var(--ink); color-scheme: light; }
+.making::backdrop { background: var(--paper); }
+.making[open] { display: grid; grid-template-rows: 1fr auto; }
+.making :focus-visible { outline-color: var(--inkblue); }
+.m-body { display: grid; align-content: center; padding: 60px var(--pad) 24px; outline: none; }
+.making .wait-box { gap: clamp(14px, 3vh, 30px); }
+.making .wait-box h2 { font-size: clamp(20px, 2.6vw, 30px); }
+.making .wait-big { font-size: clamp(30px, 8vw, 56px); }
+.making .wait-big b { font-size: min(27vw, 34vh, 230px); line-height: 1.05; }
+.making .wait-cells { width: min(100%, 600px); }
+.making .wait-cells i { font-size: clamp(15px, 4.4vw, 26px); }
+.making .wait-left { font-size: clamp(24px, 6.4vw, 38px); }
+.making .wait-note { font-size: 16px; }
+.m-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 var(--pad) calc(20px + env(safe-area-inset-bottom)); }
+.m-nav .btn { flex: 1 1 200px; max-width: 320px; }
+.m-close { position: absolute; z-index: 1; top: calc(8px + env(safe-area-inset-top)); right: 10px; background: none; color: var(--ink); }
+.making .m-close { position: fixed; }
+@media (max-height: 520px) { .m-body { padding-top: 24px; } .making .wait-note { display: none; } }
+.d-sum { display: grid; gap: 10px; margin-top: 18px; padding: 14px 0; border-block: 1px solid var(--hair); }
+.d-sum div { display: grid; grid-template-columns: 88px 1fr; gap: 8px; align-items: baseline; }
+.d-sum dt { font-size: 14px; font-weight: 600; color: var(--inkblue); }
+.d-sum dd { font: 600 17px/1.55 var(--serif); }
+.d-sum b { font-size: 22px; font-weight: 600; }
 .card-pair { margin-top: 24px; }
 .card-pair dl { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.65; }
 .card-pair dl div { display: grid; grid-template-columns: 88px 1fr; gap: 8px; }
@@ -204,7 +241,6 @@ svg { display: block; }
 .p-when { margin-top: 2px; font-size: 20px; line-height: 1.45; }
 .p-when b { color: var(--inkblue); font-weight: 600; }
 .p-day { font-size: 16px; }
-.p-say { margin-top: 10px; padding-left: 12px; border-left: 3px solid #6888a1; font: 600 16px/1.6 var(--serif); }
 .p-story { margin-top: 8px; font: 600 16px/1.75 var(--serif); white-space: pre-line; }
 .p-kind { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--inkblue); }
 .p-text { margin-top: 4px; font: 600 17px/1.75 var(--serif); }
@@ -275,7 +311,8 @@ svg { display: block; }
   .feed h1 { height: 68px; font-size: 26px; line-height: 56px; }
   .strip { column-gap: 20px; }
   .strip::before, .strip::after { width: calc(50% - var(--fw) / 2 - 20px); }
-  .strip .subs span { font-size: 17px; }
+  .strip .subs > span:not(.lines, .hear), .strip .lines > span { font-size: 17px; }
+  .strip .lines { min-height: 69px; } .told .at { font-size: 16px; }
   .s-prev, .s-next { display: grid; position: absolute; top: calc(50% - 22px); z-index: 2; }
   .s-prev { left: calc(50% - var(--fw) / 2 - 64px); }
   .s-next { right: calc(50% - var(--fw) / 2 - 64px); }
@@ -286,7 +323,7 @@ svg { display: block; }
   .v-screen { display: grid; place-items: center; }
   .v-frame { position: relative; inset: auto; height: min(94vh, 960px); aspect-ratio: 9 / 16; }
   .v-frame .subs { bottom: 11%; } .v-frame .subs.top { inset: 12% 8px auto; }
-  .v-frame .subs span { font-size: 19px; padding: 6px 13px; }
+  .v-frame .subs > span { font-size: 19px; padding: 6px 13px; }
   .v-close, .v-sound { top: 20px; }
   .v-close { right: 20px; } .v-sound { right: 72px; }
   .v-paper { display: grid; grid-template-rows: auto minmax(0, auto) auto; align-content: center; height: 100%; padding: 24px 40px 32px; }

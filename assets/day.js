@@ -19,7 +19,6 @@ async function renderDay() {
       <p class="p-who">2026 ${nameOf(d) ? esc(whose(d)) : rec ? "나의 하루" : "관람객의 하루"}${d.dry_run ? " (시험 영상)" : ""}</p>
       <h1 class="p-when"><b>${esc(clock(d.day_time))}</b> ${esc(d.place)}</h1>
       ${toldHTML(d)}
-      ${sayHTML(d, true)}
       ${rec && rec.worry ? `<p class="hint">마음에 걸린 일: ${esc(rec.worry)} (다른 사람에게는 보이지 않습니다)</p>` : ""}
       ${l ? pairHTML(l) : ""}
       <div class="r-actions" id="d-actions" hidden>${rec ? "" : '<a class="btn ink full" href="today.html#write">나의 하루도 기록하기</a>'}
@@ -29,12 +28,14 @@ async function renderDay() {
       ${rec ? `<div class="owner"><label><input type="checkbox" id="own-public"${d.public ? " checked" : ""}> 오늘의 하루들과 전시장 화면에 공개</label>
         <button class="link" type="button" id="own-remove">이 영상 지우기</button><p class="hint" id="own-note" role="status"></p></div>` : ""}
       <p class="src">영상은 적은 문장으로 만든 AI 재현이며, 실제 인물이 아닙니다.</p></div>`;
-  const draw = (v) => {
+  let last = null;
+  const draw = (x) => {
+    const v = last = stampWait(last, { ...last, ...x });
     const done = v.status === "done" && v.video_url;
     $("d-screen").hidden = !done; $("d-track").hidden = done; $("d-actions").hidden = !done;
     root.classList.toggle("wait", !done);
-    if (!done) { $("d-track").innerHTML = trackHTML(v); return; }
-    $("d-screen").innerHTML = `<div class="v-frame"><video class="v-video" src="${esc(v.video_url)}" poster="${esc(stillOf(v.video_url))}" muted autoplay loop playsinline controls></video><span class="ai">AI 재현</span></div>`;
+    if (!done) { paintWait($("d-track"), v, trackHTML(v)); return; }
+    $("d-screen").innerHTML = `<div class="v-frame">${clipHTML(v.video_url, d.say, "v-video")}</div>`;
     $("do-save").href = saveURL(v.video_url);
   };
   draw(d);

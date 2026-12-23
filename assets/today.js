@@ -12,7 +12,7 @@
   /* ---------- 한 장씩 넘기는 화면 ---------- */
   let items = [], at = 0, touched = false, auto = !calm.matches;
   const visitor = (g) => ({ key: g.id, g, l: lineOf(g.line_id), still: stillOf(g.video_url), clip: smallOf(g.video_url), full: g.video_url, when: clock(g.day_time), t: minutes(g.day_time),
-    subs: [placeOf(g), g.say || g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
+    at: placeOf(g), pages: [[]], voice: !!g.say, told: [placeOf(g), g.say || g.story || g.doing].filter(Boolean).join(", ") });
   const novels = data.works.filter((w) => w.loop).map((w) => ({ key: w.id, w, still: w.still, clip: mediaURL(w.loop), full: mediaURL(w.loop), when: `${firstYear(w)}년`,
     subs: [`${w.person}, ${w.ages ? ageName(w.ages[0].n) : w.personAge}`] }));
   const step = () => { const li = strip.children[0]; return li ? li.offsetWidth + parseFloat(getComputedStyle(strip).columnGap || 0) : 1; };
@@ -21,7 +21,7 @@
   function render(list, start) {
     items = list; at = -1;
     const mine = new Set(readMine().map((r) => r.video && r.video.id).filter(Boolean));
-    strip.innerHTML = items.map((it, i) => `<li><button class="frame" type="button" data-i="${i}" aria-label="${esc([it.when, ...it.subs].join(", "))}, 크게 보기">${frameHTML({ ...it, mine: mine.has(it.key) })}</button></li>`).join("");
+    strip.innerHTML = items.map((it, i) => `<li><button class="frame" type="button" data-i="${i}" aria-label="${esc([it.when, it.told || it.subs.join(", ")].join(", "))}, 크게 보기">${frameHTML({ ...it, mine: mine.has(it.key) })}</button></li>`).join("");
     goTo(start, false);
     activate(start);
   }
@@ -30,6 +30,7 @@
     const old = strip.children[at];
     if (old) { old.classList.remove("on"); detachClip(old.firstElementChild); }
     at = i;
+    caption();
     const li = strip.children[i], it = items[i];
     li.classList.add("on");
     if (!calm.matches) play();
@@ -39,9 +40,28 @@
     paintRuler();
     $("s-prev").disabled = i === 0; $("s-next").disabled = i === items.length - 1;
   }
+  // 적은 글을 자막처럼 나누어 차례로 보여 준다. 글이 남아 있으면 같은 영상을 이어 틀고(많아야 다섯 번) 그다음에 넘긴다
+  let pager = 0, told = true, laps = 0;
+  function caption() {
+    clearTimeout(pager);
+    const it = items[at], f = strip.children[at].firstElementChild, box = f.querySelector(".lines");
+    const pages = it.g ? toldSubs(it.g, Math.max(10, Math.min(18, Math.floor((f.offsetWidth - 36) / (wide.matches ? 14.6 : 12.9))))).subs.map((x) => x[2]) : [];      // 화면 너비에 맞는 글자 수로 줄을 나눈다
+    laps = 0; told = pages.length < 2;
+    let n = 0;
+    const turn = () => {
+      box.innerHTML = linesHTML(pages[n]);
+      if (pages.length > 1) pager = setTimeout(() => { n = (n + 1) % pages.length; told = told || n === 0; turn(); }, readSec(pages[n]) * 1000);
+    };
+    if (pages.length) turn();
+  }
   function play() {
     const it = items[at], f = strip.children[at].firstElementChild;
-    const v = attachClip(f, it.clip, { loop: !auto, fallback: it.full, onEnd: () => { if (auto && !document.hidden) advance(); else { v.loop = true; v.play().catch(() => {}); } } });
+    const v = attachClip(f, it.clip, { loop: !auto, fallback: it.full, onEnd: () => {
+      laps += 1;
+      if (auto && !document.hidden && (told || laps >= 5)) return advance();
+      if (!auto) v.loop = true;
+      v.play().catch(() => {});
+    } });
   }
   function advance() {
     if (at < items.length - 1) goTo(at + 1); else { stopAuto(); play(); }   // 한 바퀴를 다 보여 주면 멈춘다
@@ -85,7 +105,7 @@
     if (it.w) return openPerson(data.works, await loadJSON("data/scenes.json"), it.key, { onRecord: () => { closeLayer(); setTimeout(() => paper.open("write"), 80); } });
     const days = items.filter((x) => x.g), v = strip.querySelector("video");
     if (v) v.pause();
-    Viewer.open(days.map((x) => ({ video: x.full, still: x.still, sound: !!x.g.say, subs: saySubs(x.g), html: visitorPaper(x.g, x.l), nextLabel: "다음 사람" })), days.indexOf(it),
+    Viewer.open(days.map((x) => visitorItem(x.g, x.l)), days.indexOf(it),
       { onClose: (k) => { const n = items.indexOf(days[k]); if (n === at) { const w = strip.querySelector("video"); if (w) w.play().catch(() => {}); } else goTo(n, false); } });
   }
   strip.addEventListener("click", (e) => {
@@ -134,12 +154,13 @@
   function paintPeek() {
     const st = paper.state(), peek = $("peek");
     const v = st.going && st.going.video;
-    const [head, side, label, which, tone] = v ? [VIDEO_TEXT(v)[0], "", "진행 상황 보기", "mine", "line"]
+    const [head, side, label, which, tone] = v ? [v.until ? "영상을 만들고 있습니다" : VIDEO_TEXT(v)[0], "", "진행 상황 보기", "making", "line"]
       : st.done ? ["내 하루가 영상이 되었습니다", "", "내 하루 보기", "mine", "ink"] : ["그렇다면 나의 하루는?", seatText(), "나의 하루도 기록하기", "write", "ink"];
-    peek.innerHTML = `<p><strong>${esc(head)}</strong>${side ? `<span>${esc(side)}</span>` : st.any && which === "write" ? '<button class="link" type="button" data-open="mine">받은 카드 보기</button>' : ""}</p>
+    peek.innerHTML = `<p><strong>${esc(head)}</strong>${v && v.until ? `<span data-until="${v.until}" data-total="${v.total}"></span>` : side ? `<span>${esc(side)}</span>` : st.any && which === "write" ? '<button class="link" type="button" data-open="mine">받은 카드 보기</button>' : ""}</p>
       <button class="btn ${tone} full" type="button" data-open="${which}">${esc(label)}</button>`;
+    tickWait();
   }
-  $("peek").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) { if (auto) stopAuto(); paper.open(b.dataset.open); } });
+  $("peek").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) { if (auto) stopAuto(); if (b.dataset.open === "making") paper.making(); else paper.open(b.dataset.open); } });
   paintPeek();
   paper.resume();
 

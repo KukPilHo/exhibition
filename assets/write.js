@@ -59,7 +59,7 @@ function scrubStory(t) {
   return [...ls.slice(0, 5), ...(ls.length > 5 ? [ls.slice(5).join(" ")] : [])].join("\n").slice(0, STORY_MAX);
 }
 const partKo = (r) => (!r.time && PARTS.includes(r.part) ? r.part : "");                 // 시각 없이 밤, 저녁, 아침까지만 적은 하루
-const headline = (r) => r.place || (r.story ? r.story.replace(/\n/g, " ").slice(0, 16) + (r.story.length > 16 ? "…" : "") : "");
+const headline = (r) => r.place || (r.story ? ((t) => (t.length > 18 ? `${t.slice(0, 18).replace(/\s+\S*$/, "")}…` : t))(r.story.replace(/\s+/g, " ")) : "");       // 목록에 적는 이름
 // 글에 나온 때와 곳을 미리 골라 둔다. 먼저 나온 말을 따른다
 const firstIn = (text, table) => table.map(([re, v]) => [text.search(re), v]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]).map(([, v]) => v)[0] || "";
 const PART_WORDS = [[/심야|자정|한밤/, "심야"], [/새벽/, "새벽"], [/아침|출근길|등굣길/, "아침"], [/점심|정오|한낮|대낮/, "낮"], [/오후/, "오후"], [/저녁|퇴근/, "저녁"], [/(^|\s)(어젯)?밤|막차|야간/, "밤"]];
@@ -203,18 +203,30 @@ function seatText(full) {                       // 아래 종이에는 짧게, �
     : [`영상 자리 ${SEATS.today_left}개 남음${SEATS.live ? "" : " (시험)"}`, ""];
   return full ? why : short;
 }
-function etaText(v) {
-  if (!SEATS || !SEATS.typical_sec) return "몇 분 걸릴 수 있습니다.";
-  const turns = v.status === "running" ? 1 : Math.floor((v.position || 0) / Math.max(1, SEATS.parallel)) + 1;
-  return `보통 ${Math.max(1, Math.ceil((turns * SEATS.typical_sec) / 60))}분 안에 끝납니다.`;
+/* ---------------- 만드는 동안 기다리는 시간 ---------------- */
+const WAIT_SEC = 120;                            // 실제로 만들어 보니 81초와 115초였다. 넉넉히 2분으로 알린다
+const waiting = (v) => ["sending", "waking", ...BUSY].includes(v.status);
+const noTime = (v) => v.status === "queued" || (!!SEATS && SEATS.paused && v.status === "approved");      // 기획자의 확인을 기다리거나 만들기가 멈춰 있으면 시간을 약속하지 않는다
+function waitSec(v) {
+  if (v.status === "waking") return WAIT_SEC + 60;                       // 쉬던 서버가 깨어나는 1분을 더한다
+  const one = Math.max(WAIT_SEC, ((SEATS && SEATS.typical_sec) || 0) * 1.1);
+  return one * (v.status === "approved" ? Math.floor((v.position || 0) / Math.max(1, (SEATS && SEATS.parallel) || 1)) + 1 : 1);
 }
-const KEEP = "이 화면을 닫아도 계속 만들어집니다.";
+// 끝날 시각을 어림해 기록에 함께 둔다. 새로고침하거나 다른 화면에서 봐도 남은 시간이 이어진다
+function stampWait(prev, v) {
+  const p = prev || {}, base = { ...v, hush: v.hush || p.hush || false };
+  if (!waiting(v) || noTime(v)) return { ...base, until: 0, total: 0 };
+  const total = waitSec(v), until = Date.now() + (total - (v.status === "running" ? v.elapsed || 0 : 0)) * 1000, gap = until - (p.until || 0);
+  return p.until && gap > -9000 && gap < 25000 ? { ...base, until: p.until, total: p.total } : { ...base, until, total };      // 몇 초 차이로는 숫자가 되돌아가지 않게 한다
+}
+const leftKo = (ms) => { const n = Math.ceil(ms / 1000), m = Math.floor(n / 60); return [m ? `${m}분` : "", n % 60 || !m ? `${n % 60}초` : ""].filter(Boolean).join(" "); };
+const KEEP = "이 화면을 닫아도 계속 만들어집니다.", MAKING_NOW = "내 하루를 영상으로 만들고 있습니다";
 const VIDEO_TEXT = (v) => ({
-  sending: ["하루를 보내는 중입니다", "잠시만 기다려 주세요."],
-  waking: ["서버를 깨우는 중입니다", "쉬고 있던 서버가 일어나는 데 1분쯤 걸립니다. 이 화면을 그대로 두세요."],
+  sending: [MAKING_NOW, "하루를 보내고 있습니다. 잠시만 이대로 두세요."],
+  waking: ["쉬고 있던 서버를 깨우고 있습니다", "이 화면을 닫지 말고 그대로 두세요."],
   queued: ["하루를 받았습니다", `기획자가 확인한 뒤 영상을 만들기 시작합니다. ${KEEP}`],
-  approved: [v.position ? `앞에 ${v.position}명이 있습니다` : "곧 만들기 시작합니다", `${etaText(v)} ${KEEP}`],
-  running: ["내 하루를 영상으로 만들고 있습니다", `${etaText(v)} ${KEEP}`],
+  approved: noTime(v) ? ["차례를 기다리고 있습니다", `영상 만들기가 잠시 멈춰 있습니다. 다시 시작하면 차례대로 만듭니다. ${KEEP}`] : [v.position ? `앞에 ${v.position}명이 있습니다` : MAKING_NOW, KEEP],
+  running: [MAKING_NOW, KEEP],
   failed: v.blocked ? ["영상을 만들지 못했습니다", "적은 문장이 영상 서비스의 내용 검수에 걸렸습니다. 하던 일이나 손에 든 것을 바꿔 다시 적어 보세요."]
     : ["영상을 만들지 못했습니다", "잠시 뒤 다시 적어 보세요. 아래 카드는 그대로 남습니다."],
   rejected: v.reason === "banned_word" ? ["영상으로 만들 수 없는 표현이 있습니다", "표현을 바꿔 다시 적어 보세요. 아래 카드는 그대로 남습니다."]
@@ -227,21 +239,96 @@ const VIDEO_TEXT = (v) => ({
   not_ready: ["영상 접수를 준비하고 있습니다", "아래 원문 카드는 그대로 남습니다."],
   offline: ["영상 서버에 연결하지 못했습니다", "아래 카드는 그대로 남습니다. 잠시 뒤 다시 보내 보세요."],
 }[v.status] || null);
-const STEPS = ["접수", "순서 대기", "만들기", "완성"];
-const STEP_AT = { sending: 0, waking: 0, queued: 1, approved: 1, running: 2, done: 3 };
+// 걸리는 시간을 크게 적고, 시간이 가는 만큼 원고지 열두 칸이 한 글자씩 채워진다
+const bigHTML = (total, late) => (late ? "<b>곧</b> <span>나옵니다</span>" : `<b>약 ${Math.max(1, Math.round(total / 60))}분</b> <span>걸립니다</span>`);
+const CELL_TEXT = [..."나의하루를만들고있습니다"];
 function trackHTML(v) {
-  const at = STEP_AT[v.status], text = VIDEO_TEXT(v);
-  const list = at === undefined ? "" : `<ol class="track">${STEPS.map((t, i) => `<li class="${i < at ? "past" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}>${t}</li>`).join("")}</ol>`;
-  return text ? `${list}<div role="status"><h2>${esc(text[0])}</h2><p>${esc(text[1])}</p></div>` : list;
+  const text = VIDEO_TEXT(v);
+  if (!text) return "";
+  if (!waiting(v)) return `<div role="status"><h2>${esc(text[0])}</h2><p>${esc(text[1])}</p></div>`;
+  return `<div class="wait-box"${v.until ? ` data-until="${v.until}" data-total="${v.total}"` : ""}><div role="status"><h2>${esc(text[0])}</h2>${v.until ? `<p class="wait-big">${bigHTML(v.total)}</p>` : ""}</div>
+    ${v.until ? `<p class="wait-cells" aria-hidden="true">${CELL_TEXT.map((c) => `<i>${c}</i>`).join("")}</p><p class="wait-left" aria-hidden="true"></p>` : ""}
+    <p class="wait-note">${esc(text[1])}</p></div>`;
 }
+function tickWait() {                            // 화면에 있는 남은 시간을 모두 맞춘다
+  document.querySelectorAll("[data-until]").forEach((box) => {
+    const left = Number(box.dataset.until) - Date.now(), late = left <= 0, big = box.querySelector(".wait-big");
+    (box.querySelector(".wait-left") || box).textContent = late ? "거의 다 됐습니다" : `${leftKo(left)} 남았습니다`;
+    const words = bigHTML(Number(box.dataset.total), late);
+    if (big && big.dataset.words !== words) { big.dataset.words = words; big.innerHTML = words; }
+    const n = late ? CELL_TEXT.length : Math.floor((1 - left / (box.dataset.total * 1000)) * CELL_TEXT.length);
+    box.querySelectorAll(".wait-cells i").forEach((c, i) => { c.className = i < n ? "on" : i === n ? "now" : ""; });
+  });
+}
+setInterval(tickWait, 1000);
+function paintWait(box, v, html = trackHTML(v)) {           // 상태가 그대로면 다시 그리지 않고 끝날 시각만 고친다
+  const key = html.replace(/ data-(until|total)="[^"]*"/g, "");
+  if (box.drawn !== key) { box.drawn = key; box.innerHTML = html; }
+  const t = box.querySelector("[data-until]");
+  if (t && v.until) { t.dataset.until = v.until; t.dataset.total = v.total; }
+  tickWait();
+}
+
+/* 만드는 동안 화면 전체에 띄우는 종이: 걸리는 시간이 한가운데에 보인다. 완성되면 바로 영상을 튼다 */
+const Making = (() => {
+  let dlg, rec = null, on = {}, locked = false;
+  const doc = document.documentElement;
+  function hide() {
+    if (!dlg || !dlg.open) return;
+    dlg.close();
+    if (locked) doc.classList.remove("lock");
+  }
+  const leave = () => { if (rec && rec.video) { rec.video.hush = true; if (rec.video.id) patchMine(rec.video.id, { hush: true }); } hide(); };      // 직접 닫았으면 새로고침해도 다시 띄우지 않는다
+  function build() {
+    dlg = document.createElement("dialog");
+    dlg.className = "making";
+    dlg.setAttribute("aria-label", "영상을 만드는 중");
+    dlg.innerHTML = `<button class="round m-close" type="button" data-m="close" aria-label="닫기">${ICON.close}</button>
+      <div class="m-body" tabindex="-1" autofocus></div>
+      <div class="m-nav"><button class="btn ink" type="button" data-m="others">기다리는 동안 다른 하루 보기</button><button class="btn line" type="button" data-m="card">내 카드 보기</button></div>`;
+    document.body.append(dlg);
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-m]");
+      if (!b) return;
+      leave();
+      if (b.dataset.m !== "close" && on[b.dataset.m]) on[b.dataset.m]();
+    });
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); leave(); });
+  }
+  const paint = () => paintWait(dlg.querySelector(".m-body"), rec.video);
+  return {
+    show(r, handlers) {
+      if (!r || !r.video || !waiting(r.video)) return;
+      if (!dlg) build();
+      rec = r; on = handlers;
+      paint();
+      if (dlg.open) return;
+      dlg.showModal();
+      locked = !doc.classList.contains("lock");
+      doc.classList.add("lock");
+    },
+    update(r) {                                  // 상태가 바뀔 때마다 부른다
+      if (!dlg || !dlg.open || !rec || r.id !== rec.id) return;
+      rec = r;
+      if (waiting(r.video)) return paint();
+      hide();
+      if (r.video.status === "done" && r.video.video_url && on.done) on.done(r);
+    },
+    leave,
+    get open() { return !!dlg && dlg.open; },
+  };
+})();
+
+const backHere = () => new Promise((ok) => { const f = () => { if (!document.hidden) { document.removeEventListener("visibilitychange", f); ok(); } }; document.addEventListener("visibilitychange", f); });
 function pollStatus(id, onChange) {                                     // 끝날 때까지 물어본다. 돌려준 함수를 부르면 멈춘다
   let stop = false;
   (async () => {
     for (let i = 0; i < 720 && !stop; i++) {
-      await wait(i === 0 ? 1500 : document.hidden ? 30000 : 8000);
+      await Promise.race([wait(i === 0 ? 1500 : document.hidden ? 30000 : 6000), backHere()]);     // 다른 앱을 보다 돌아오면 곧바로 물어본다
       if (stop) return;
       try {
         const s = await api(`/status/${id}`);
+        if (s.status === "approved" && i % 4 === 3) await loadSeats();       // 기다리는 사이에 만들기가 멈췄는지 본다
         patchMine(id, s);
         onChange(s);
         if (!BUSY.includes(s.status)) return;
@@ -249,6 +336,32 @@ function pollStatus(id, onChange) {                                     // 끝�
     }
   })();
   return () => { stop = true; };
+}
+
+/* ---------------- 영상 속 한마디 ---------------- */
+const SAY_MAX = 25;                              // 5초 안에 말할 수 있는 길이. 서버(rules.py)와 같게 둔다
+const LEAN = /^(수|것|게|걸|줄|때|때는|때에|날|날에|날은|적|뿐|듯|채|채로|바|데|동안|만큼|대로|중에|뒤에|후에|전에|위에|안에|있는|있던|없는|하는|하던|되는|된|한|할|했던|및|또는)$/;        // 앞말에 기대는 낱말로는 시작하지 않는다
+function shortLine(text) {                       // 한 문장을 말할 만한 길이로. 길면 문장의 끝부분을 어절 단위로 남긴다
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= SAY_MAX) return t;
+  const words = t.split(" "), out = [];
+  while (words.length && [words[words.length - 1], ...out].join(" ").length <= SAY_MAX) out.unshift(words.pop());
+  while (out.length > 2 && LEAN.test(out[0])) out.shift();
+  return out.join(" ");
+}
+const NOUN_GI = /(이야|얘|일|고|감|연|비행|세탁|경|장|인|향|온|열|용|위|계|무|악)기$/;             // 이야기, 일기처럼 하기가 아닌 말
+function nowDoing(d) {                           // 과제하기 -> 과제하는 중이에요, 졸기 -> 조는 중이에요
+  const t = d.replace(/[.!?]+$/, "");
+  if (sentenceLike(t)) return `${t}.`;
+  if (!/[가-힣]기$/.test(t) || NOUN_GI.test(t)) return `${t} 중이에요.`;
+  const stem = t.slice(0, -1), c = stem.charCodeAt(stem.length - 1) - 0xac00;
+  return `${c % 28 === 8 ? stem.slice(0, -1) + String.fromCharCode(0xac00 + c - 8) : stem}는 중이에요.`;
+}
+// 적은 글에서 말할 문장을 고른다: 마지막 문장부터, 많아도 셋. 마음에 걸린 일은 남에게 보이지 않기로 했으므로 쓰지 않는다
+function sayIdeas(r, free) {
+  const list = free ? [...sentences(scrubStory(r.story))].reverse().map(shortLine)
+    : r.doing ? [`${r.place ? `${noE(scrub(r.place))}에서 ` : ""}${nowDoing(scrub(r.doing))}`, nowDoing(scrub(r.doing))] : [];
+  return [...new Set(list.map((x) => x.trim()))].filter((x) => x.length > 3 && x.length <= SAY_MAX && !needsCare({ story: x })).slice(0, 3);
 }
 
 /* ---------------- 종이 ---------------- */
@@ -268,7 +381,6 @@ const DOINGS = [
 const HOLDS = ["휴대폰", "커피", "책", "가방 끈", "우산", "빈손"];
 const LOOKS = [["여자", "남자"], ["짧은 머리", "단발머리", "긴 머리", "묶은 머리"], ["안경"], ["후드티", "코트", "패딩", "셔츠", "니트"], ["검은색", "흰색", "회색", "남색", "베이지색", "갈색"]];
 const SWATCH = { 검은색: "#1d1d1f", 흰색: "#ffffff", 회색: "#8f9296", 남색: "#26365c", 베이지색: "#d8c3a0", 갈색: "#6d4a32" };
-const SAY_MAX = 25;                              // 5초 안에 말할 수 있는 길이. 서버(rules.py)와 같게 둔다
 const STARTS = ["지금 나는", "내가 있던 곳은", "손에 든 것은", "마음에 걸린 일은", "오늘 가장 오래 한 일은", "집에 가면"];      // 막힐 때 눌러서 이어 쓰는 첫마디. 소설 속 사람들을 적은 칸과 같은 말을 쓴다
 const WORRIES = ["이번 달 월세", "취업 준비", "과제 마감", "엄마 전화", "연락 없는 친구", "잠이 모자람"];
 
@@ -276,7 +388,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   const d = new Date(), pad = (n) => String(n).padStart(2, "0"), iso = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   const today = iso(d) >= "2026-01-01" && iso(d) <= "2026-12-31" ? iso(d) : "2026-12-31";
   const nowTime = () => { const x = new Date(); return `${pad(x.getHours())}:${pad(x.getMinutes())}`; };
-  const fresh = () => ({ how: "free", story: "", chose: false, tip: "", age: null, part: WHOLE, date: today, time: "", place: "", doing: "", hold: "", look: "", worry: "", cond: "", say: "", publish: null, card: false });
+  const fresh = () => ({ how: "free", story: "", chose: false, tip: "", age: null, part: WHOLE, date: today, time: "", place: "", doing: "", hold: "", look: "", worry: "", cond: "", say: "", sayAuto: true, publish: null, card: false });
   let draft = { ...fresh(), ...store.get("draft", {}) };
   if (draft.part === "지금") { draft.date = today; draft.time = nowTime(); }
   if (!draft.age) draft.age = store.get("age", null);
@@ -284,7 +396,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   const used = () => !!API_BASE && readMine().some((r) => r.video && ["done", "removed", "already", ...BUSY].includes(r.video.status));        // 영상은 한 사람에 한 편
   const canVideo = () => !!API_BASE && !used() && (SEATS === null || seatsOpen());                         // 자리를 아직 모르면 묻고, 보낼 때 서버가 정한다
   let replacing = null;                                                                           // 고쳐서 다시 적는 중인 기록
-  const canTalk = () => canVideo() && !!SEATS && !!SEATS.talk;                                      // 서버가 대사를 받을 준비가 됐는지
+  const canTalk = () => canVideo() && !(SEATS && SEATS.talk === false);
   const wantsVideo = () => canVideo() && !draft.card;
   const free = () => draft.how !== "guide";
   const sayStep = () => (canTalk() && !draft.card ? ["say"] : []);
@@ -331,15 +443,21 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       ${[["사람", [...LOOKS[0], ...LOOKS[2]]], ["머리", LOOKS[1]], ["옷", LOOKS[3]], ["옷 색", LOOKS[4]]].map(([name, row]) => `<div class="pick" role="group" aria-label="${name}"><span>${name}</span><div class="chips">${row.map((t) =>
         `<button type="button" class="chip${SWATCH[t] ? " dye" : ""}" data-look="${t}" aria-pressed="${lookSet().has(t)}"${SWATCH[t] ? ` aria-label="${t}" title="${t}" style="--dye:${SWATCH[t]}"` : ""}>${SWATCH[t] ? "" : t.replace(/ ?머리$/, "")}</button>`).join("")}</div></div>`).join("")}
       <p><button type="button" class="link" data-act="card-only">영상 없이 원문 카드만 받을게요</button></p>`,
-    say: () => `<h2><label for="f-say">영상 속 내가 한마디 한다면?</label></h2><p class="hint">적은 문장을 영상 속 인물이 소리 내어 말합니다. 5초 영상이라 짧은 한 문장이 좋습니다. 비워 두면 말없이 만듭니다.</p>
+    say: () => {
+      const ideas = sayIdeas(draft, free());
+      return `<h2><label for="f-say">영상 속 나는 뭐라고 말하나요?</label></h2><p class="hint">영상 속 인물이 이 말을 소리 내어 합니다. ${ideas.length ? "적은 글에서 골라 두었으니 마음대로 고쳐 쓰세요. " : ""}5초 영상이라 ${SAY_MAX}자까지 말할 수 있습니다.</p>
       <input class="field" id="f-say" data-f="say" value="${esc(draft.say)}" maxlength="${SAY_MAX}" placeholder="내일이 마감인데, 아직 첫 줄이에요." autocomplete="off" enterkeyhint="next">
-      <p class="count" id="say-count">${draft.say.length}자 / ${SAY_MAX}자</p>`,
+      <p class="count" id="say-count">${draft.say.length}자 / ${SAY_MAX}자</p>
+      ${ideas.length > 1 ? `<h3>적은 글에서 고르기</h3>${chips(ideas, (t) => draft.say === t, "say")}` : ""}
+      <p><button type="button" class="link" data-act="mute">말없이 만들기</button></p>`;
+    },
     worry: () => `<h2>마음에 걸린 일이 있었나요?</h2><p class="hint">${API_BASE ? "다른 관람객에게는 보이지 않습니다." : `이 ${HERE}에만 남습니다.`} 적지 않아도 됩니다.</p>
       ${field("worry", "마음에 걸린 일", "마음에 걸린 일", 80, "done")}${chips(WORRIES, (t) => draft.worry === t, "worry")}${condPick()}`,
     done: () => `<h2>${wantsVideo() ? "이 하루로 영상을 만들까요?" : "이 하루로 카드를 만들까요?"}</h2>
       ${wantsVideo() ? `<fieldset class="publish"><legend>완성된 영상을 어디에 둘까요?</legend>
         <label><input type="radio" name="publish" value="yes"${draft.publish === true ? " checked" : ""}><span><b>오늘의 하루들에 걸기</b>${free() ? `영상과 시각, 있던 곳, 적은 글${draft.say ? ", 한마디" : ""}이` : `영상과 시각, 있던 곳, 하던 일, 손에 든 것${draft.say ? ", 한마디" : ""}이`} 이 사이트와 전시장 화면에 나옵니다.</span></label>
         <label><input type="radio" name="publish" value="no"${draft.publish === false ? " checked" : ""}><span><b>나만 보기</b>영상 주소를 아는 사람만 볼 수 있습니다.</span></label></fieldset>
+        <dl class="d-sum">${canTalk() ? `<div><dt>영상 속 말</dt><dd>${esc(draft.say || "없음")}</dd></div>` : ""}<div><dt>걸리는 시간</dt><dd><b>약 ${Math.round(waitSec({ status: "running" }) / 60)}분</b></dd></div></dl>
         ${SEATS && !SEATS.live ? '<p class="hint">지금은 시험 운영 중이라 내 하루 대신 시험 영상이 나옵니다.</p>' : ""}
         <details class="p-more"><summary>적은 내용을 이렇게 씁니다</summary>
           <p>이름, 연락처, 사진은 받지 않습니다. 나이와 그 하루를 만든 조건은 이 ${HERE} 안에서만 씁니다.</p>
@@ -351,9 +469,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       ${draft.card && canVideo() ? '<p><button type="button" class="link" data-act="with-video">영상도 만들게요</button></p>' : ""}`}
       ${free() ? "" : '<p class="swap"><button type="button" class="link" data-act="to-free">이 문장을 직접 고쳐 쓰기</button></p>'}`,
   };
-  const NEXT = () => (last() ? (wantsVideo() ? "영상 만들기" : "원문 카드 받기") : (["worry", "say"].includes(steps()[step]) && !draft[steps()[step]]) || (steps()[step] === "age" && !draft.age) ? "건너뛰기" : "다음");
+  const NEXT = () => (last() ? (wantsVideo() ? "영상 만들기" : "원문 카드 받기") : steps()[step] === "say" && !draft.say ? "말없이 만들기" : (steps()[step] === "worry" && !draft.worry) || (steps()[step] === "age" && !draft.age) ? "건너뛰기" : "다음");
 
   /* 직접 적기 */
+  function countSay() { $("say-count").textContent = `${draft.say.length}자 / ${SAY_MAX}자`; }
   function countText() { return `${draft.story.length}자 / ${STORY_MAX}자`; }
   const josaRo = (t) => (batchim(t) ? "으로" : "로");
   function startWith(t) {                          // 첫마디를 글 끝에 잇는다. 쓰지 않은 첫마디가 남아 있으면 바꾼다
@@ -445,9 +564,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   function forward() {
     if (!valid()) return;
     if (steps()[step] === "story") readStory();
-    save();
-    if (last()) return submit();
+    if (last()) { save(); return submit(); }
     step += 1;
+    if (steps()[step] === "say" && draft.sayAuto) draft.say = sayIdeas(draft, free())[0] || "";      // 직접 고치기 전까지는 적은 글을 따라간다
+    save();
     if (open) { history.pushState({ paper: step }, ""); depth += 1; }
     renderWrite(true);
   }
@@ -460,10 +580,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   root.addEventListener("submit", (e) => { e.preventDefault(); forward(); });
   root.addEventListener("input", (e) => {
     const t = e.target;
-    if (t.dataset.f) { draft[t.dataset.f] = t.value; if (t.dataset.f === "look") draft.card = false; syncChips(); say(""); }
+    if (t.dataset.f) { draft[t.dataset.f] = t.value; if (t.dataset.f === "look") draft.card = false; if (t.dataset.f === "say") draft.sayAuto = false; syncChips(); say(""); }
     if (t.id === "f-age") { const n = parseInt(t.value, 10); draft.age = n >= 10 && n <= 99 ? n : null; paintAge(); }
     if (t.id === "f-story") $("story-count").textContent = countText();
-    if (t.id === "f-say") $("say-count").textContent = `${draft.say.length}자 / ${SAY_MAX}자`;
+    if (t.id === "f-say") countSay();
     if (t.id === "f-date" && t.value) { draft.date = t.value; draft.part = ""; draft.chose = true; syncChips(); }
     if (t.id === "f-time" && t.value) { draft.time = t.value; draft.part = ""; draft.chose = true; syncChips(); }
     if (t.name === "publish") { draft.publish = t.value === "yes"; say(""); }
@@ -491,7 +611,8 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     else if (s.part) {
       setPart(s.part); draft.chose = true;
       $("f-time").value = draft.time; $("f-date").value = draft.date; syncChips();
-    } else if (s.look) { toggleLook(s.look); $("f-look").value = draft.look; syncChips(); say(""); }
+    } else if (s.say) { draft.say = s.say; draft.sayAuto = false; $("f-say").value = s.say; countSay(); syncChips(); say(""); }
+    else if (s.look) { toggleLook(s.look); $("f-look").value = draft.look; syncChips(); say(""); }
     else if (["place", "doing", "hold", "worry"].some((k) => s[k])) {
       const k = ["place", "doing", "hold", "worry"].find((x) => s[x]);
       draft[k] = draft[k] === s[k] ? "" : s[k]; $(`f-${k}`).value = draft[k]; syncChips(); say("");
@@ -500,6 +621,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     else if (s.act === "to-free") return swap("free");
     else if (s.act === "to-guide") return swap("guide");
     else if (s.act === "card-only") { draft.card = true; return forward(); }
+    else if (s.act === "mute") { draft.say = ""; draft.sayAuto = false; return forward(); }
     else if (s.act === "with-video") { draft.card = false; step = steps().indexOf(scrub(draft.look) ? "done" : "look"); return renderWrite(true); }
     else if (s.act) return act(s.act, b);
     if (s.look) draft.card = false;
@@ -512,7 +634,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     const said = free() ? { story: scrubStory(draft.story), place: wantsVideo() ? noE(scrub(draft.place)) : "", doing: "", hold: "", worry: "" }
       : { place: noE(scrub(draft.place)), doing: scrub(draft.doing), hold: scrub(draft.hold), worry: scrub(draft.worry) };
     const rec = { id: Date.now(), date: draft.date, time: draft.time, part: partKo(draft), ...said,
-      age: draft.age, cond: scrub(draft.cond), appearance: wantsVideo() ? scrub(draft.look) : "", say: wantsVideo() && canTalk() ? scrub(draft.say) : "", consent: wantsVideo() && draft.publish === true };
+      age: draft.age, cond: scrub(draft.cond), appearance: wantsVideo() ? scrub(draft.look) : "", say: wantsVideo() && canTalk() ? scrub(draft.say) : "", sayAuto: draft.sayAuto, consent: wantsVideo() && draft.publish === true };
     const m = matchDay(rec, lines);
     rec.lineId = m.line.id; rec.why = m.why; rec.same = needsCare(rec) ? null : ageLine(rec.age, data.works, m.line);
     const list = readMine().filter((x) => x.id !== replacing);
@@ -529,10 +651,22 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     const list = readMine(), i = list.findIndex((x) => x.id === rec.id);
     if (i >= 0) { list[i] = rec; writeMine(list); }
   }
+  const sentTime = (rec) => rec.time || (TIMES.find((x) => x[0] === rec.part) || [])[1] || "12:00";
+  // 만드는 동안 띄우는 큰 화면의 단추와, 완성되었을 때 할 일
+  const hold = {
+    others: () => { if (open) api_.close(); if (onWatch) onWatch(); },
+    card: () => api_.open("mine"),
+    done: (rec) => {
+      const g = { id: rec.video.id, video_url: rec.video.video_url, dry_run: rec.video.dry_run, day_time: sentTime(rec), place: rec.place, story: rec.story, doing: rec.doing, holding: rec.hold === "빈손" ? "" : rec.hold, say: rec.say, mine: true };
+      Viewer.open([visitorItem(g, lines.find((x) => x.id === rec.lineId), { turn: true, nextLabel: "내 카드 보기", onNext: () => { closeLayer(); setTimeout(() => api_.open("mine"), 80); } })]);
+    },
+  };
   async function requestVideo(rec) {
-    const set = (v) => { rec.video = v; updateMine(rec); paintVideo(rec); onState(api_.state()); };
+    const set = (v) => { rec.video = stampWait(rec.video, v); updateMine(rec); paintVideo(rec); Making.update(rec); onState(api_.state()); };
+    rec.video = null;
     set({ status: "sending" });
-    const body = { story: rec.story || "", say: rec.say || "", device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_date: rec.date, day_time: rec.time || (TIMES.find((x) => x[0] === rec.part) || [])[1] || "12:00", place: rec.place, doing: rec.doing,
+    Making.show(rec, hold);
+    const body = { story: rec.story || "", say: rec.say || "", device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_date: rec.date, day_time: sentTime(rec), place: rec.place, doing: rec.doing,
       holding: rec.hold === "빈손" ? "" : rec.hold, worry: rec.worry, line_id: rec.lineId, consent_public: !!rec.consent };
     for (let i = 0; i < 9; i++) {                                        // 서버가 쉬고 있으면 약 1분 걸려 깨어난다
       try { set(await api("/requests", body)); await loadSeats(); onState(api_.state()); poll(rec); return; }
@@ -548,8 +682,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     if (!API_BASE || !id || !BUSY.includes(rec.video.status) || polling.has(id)) return;
     polling.add(id);
     pollStatus(id, (v) => {
-      rec.video = { ...rec.video, ...v };
+      rec.video = stampWait(rec.video, { ...rec.video, ...v });
+      if (rec.video.id) patchMine(rec.video.id, { until: rec.video.until, total: rec.video.total });
       if (current && current.id === rec.id) { current.video = rec.video; paintVideo(current); }
+      Making.update(rec);
       if (!BUSY.includes(v.status)) { polling.delete(id); loadSeats(); }
       onState(api_.state(), v.status === "done" ? rec : null);
     });
@@ -584,14 +720,15 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     const v = rec.video || {};
     box.hidden = false;
     if (v.status === "done" && v.video_url) {
-      box.innerHTML = `<div class="frame still"><video src="${esc(v.video_url)}" poster="${esc(stillOf(v.video_url))}" muted autoplay loop playsinline controls></video><span class="ai">AI 재현</span></div>
-        <h2>${v.public ? "오늘의 하루들에 걸렸습니다" : "내 하루가 영상이 되었습니다"}</h2><p>${v.public ? "이 사이트와 전시장 화면에 나옵니다." : "주소를 아는 사람만 볼 수 있습니다."}${v.dry_run ? " 지금은 시험 영상입니다." : ""}</p>${sayHTML(rec, true)}
+      box.drawn = "";
+      box.innerHTML = `<div class="frame still">${clipHTML(v.video_url, rec.say)}</div>
+        <h2>${v.public ? "오늘의 하루들에 걸렸습니다" : "내 하루가 영상이 되었습니다"}</h2><p>${v.public ? "이 사이트와 전시장 화면에 나옵니다." : "주소를 아는 사람만 볼 수 있습니다."}${v.dry_run ? " 지금은 시험 영상입니다." : ""}</p>
         <div class="r-actions"><button type="button" class="btn ink" data-act="share">영상 주소 보내기</button><a class="btn line" href="day.html#${esc(v.id)}">공개 바꾸기, 지우기</a></div><p class="hint" id="share-note" role="status"></p>`;
       return;
     }
     const again = ["failed", "rejected"].includes(v.status), resend = v.status === "offline";
-    box.innerHTML = `${trackHTML(v)}${again || resend ? `<div class="r-actions"><button type="button" class="btn ink" data-act="${resend ? "resend" : "fix"}">${resend ? "다시 보내기" : "고쳐서 다시 적기"}</button></div>` : ""}
-      ${BUSY.includes(v.status) && onWatch ? '<div class="r-actions only-sheet"><button type="button" class="btn line" data-act="watch">기다리는 동안 다른 하루 보기</button></div>' : ""}`;
+    paintWait(box, v, `${trackHTML(v)}${again || resend ? `<div class="r-actions"><button type="button" class="btn ink" data-act="${resend ? "resend" : "fix"}">${resend ? "다시 보내기" : "고쳐서 다시 적기"}</button></div>` : ""}
+      ${BUSY.includes(v.status) && onWatch ? '<div class="r-actions only-sheet"><button type="button" class="btn line" data-act="watch">기다리는 동안 다른 하루 보기</button></div>' : ""}`);
   }
   function paintList() {
     const list = readMine().filter((r) => r.id !== current.id), box = $("r-list");
@@ -613,7 +750,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     if (a === "fix" || a === "again" || a === "rewrite") {
       if (a === "again") { replacing = null; draft = { ...fresh(), how: draft.how, age: draft.age, look: draft.look, card: draft.card }; if (!free()) setPart("지금"); }
       else replacing = current.id;                 // 고쳐 적거나 만들지 못한 기록은 새로 적은 하루로 바꾼다
-      if (a === "rewrite" || (a === "fix" && current.story)) draft = { ...fresh(), story: current.story || toStory(current).slice(0, STORY_MAX), chose: true, part: current.time ? "" : current.part || WHOLE, date: current.date, time: current.time, place: current.place || "", age: current.age, cond: current.cond || "", look: current.appearance || draft.look, say: current.say || "", card: a === "rewrite" && draft.card };
+      if (a === "rewrite" || (a === "fix" && current.story)) draft = { ...fresh(), story: current.story || toStory(current).slice(0, STORY_MAX), chose: true, part: current.time ? "" : current.part || WHOLE, date: current.date, time: current.time, place: current.place || "", age: current.age, cond: current.cond || "", look: current.appearance || draft.look, say: current.say || "", sayAuto: current.sayAuto !== false, card: a === "rewrite" && draft.card };
       mode = "write"; step = a === "fix" && !free() ? steps().indexOf("doing") : a === "again" && !free() ? 1 : 0; save(); renderWrite(true);
     }
     if (a === "open") { const r = readMine().find((x) => x.id === Number(b.dataset.id)); if (r) { r.stored = true; show(r); } }
@@ -640,6 +777,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       document.querySelectorAll("[data-behind]").forEach((x) => x.setAttribute("inert", ""));
       openLayer({ paper: step }, (st) => {
         if (skip) { skip = false; return "keep"; }
+        if (Making.open) { Making.leave(); history.pushState({ paper: 0 }, ""); return "keep"; }       // 만드는 중 화면만 닫고 카드로 돌아간다
         if (st && st.paper !== undefined && mode === "write") { depth -= 1; step = st.paper; renderWrite(true); return "keep"; }
         shut();
       });
@@ -658,7 +796,13 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       return { going, done, any: readMine().length > 0 };
     },
     refresh() { if (mode === "write" && (sawVideo !== canVideo() || sawTalk !== canTalk())) { const y = root.scrollTop; renderWrite(); root.scrollTop = y; } },   // 영상 자리가 열리거나 닫혔을 때만 다시 그린다
-    resume() { if (API_BASE) readMine().filter((r) => r.video && r.video.id && BUSY.includes(r.video.status)).slice(0, 3).forEach(poll); },
+    resume() {
+      if (!API_BASE) return;
+      readMine().filter((r) => r.video && r.video.id && BUSY.includes(r.video.status)).slice(0, 3).forEach(poll);
+      const { going } = api_.state();
+      if (going && !going.video.hush) Making.show(going, hold);
+    },
+    making() { const { going } = api_.state(); if (going) Making.show(going, hold); },
   };
   function shut() {
     open = false; depth = 0;
@@ -670,6 +814,8 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   const fit = () => { if (wide.matches) { root.removeAttribute("inert"); if (open) { shut(); root.removeAttribute("inert"); } } else if (!open) root.setAttribute("inert", ""); drawMs(); drawCard(); };
   wide.addEventListener("change", fit);
   addEventListener("resize", () => { drawMs(); drawCard(); });
+  // 보내던 중에 화면을 새로 연 기록은 보냈는지 알 수 없으므로 다시 보낼 수 있게 한다. 이미 받은 하루면 서버가 이어서 알려 준다
+  { const list = readMine(), lost = list.filter((r) => r.video && !r.video.id && ["sending", "waking"].includes(r.video.status)); lost.forEach((r) => { r.video = { status: "offline" }; }); if (lost.length) writeMine(list); }
   renderWrite();
   fit();
   return api_;
