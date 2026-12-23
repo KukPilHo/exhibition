@@ -6,6 +6,8 @@
     "apiBaseNote": "관람객 영상 생성 서버 주소. 비워 두면 언제나 원문 카드만 드린다.",
     "signal": "https://vjdfdknglywqkzxvwego.supabase.co/storage/v1/object/public/videos/signal.json",
     "signalNote": "생성 서버가 힉스필드 키를 확인하면 이 파일에 true 를 적고, 그때 관람객 영상 접수가 저절로 열린다. 서버 주소 뒤에 /ready 를 붙이면 지금 상태가 나온다.",
+    "names": { "0c804708-71d6-4e90-8cc2-24d6ffdf1e5a": "김영훈" },
+    "namesNote": "이름을 함께 보일 관람객 영상. 영상 번호: 이름. 관람객에게 이름을 받지는 않고, 기획자가 여기에 적은 것만 나온다.",
     "title": "그들도 우리와 같은 나이였다",
     "subtitle": "20대의 하루",
     "tagline": "1934년 경성의 전차에서 2026년 화면 앞의 당신까지",

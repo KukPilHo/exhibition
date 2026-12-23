@@ -77,7 +77,7 @@
     $("then-days").hidden = !list.length;
     if (!list.length) return;
     $("then-lead").textContent = `관람객이 적은 하루도 짧은 영상이 되어 전시에 걸립니다. 지금까지 ${list.length}명이 남겼습니다.`;
-    $("days").innerHTML = list.slice(0, 8).map((g) => `<li><a class="frame" href="day.html#${esc(g.id)}" aria-label="${esc(`${clock(g.day_time)} ${g.place}`)}">${frameHTML({ still: stillOf(g.video_url), when: clock(g.day_time) })}</a><p>${esc(g.place)}</p></li>`).join("");
+    $("days").innerHTML = list.slice(0, 8).map((g) => `<li><a class="frame" href="day.html#${esc(g.id)}" aria-label="${esc(`${clock(g.day_time)} ${placeOf(g)}`)}">${frameHTML({ still: stillOf(g.video_url), when: clock(g.day_time) })}</a><p>${esc(placeOf(g))}</p></li>`).join("");
   }
   if (API_BASE) {                                 // 관람객 영상을 켰을 때만
     document.querySelector('.bar-links a[href="today.html"]').textContent = "오늘의 하루들";

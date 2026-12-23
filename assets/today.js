@@ -12,7 +12,7 @@
   /* ---------- 한 장씩 넘기는 화면 ---------- */
   let items = [], at = 0, touched = false, auto = !calm.matches;
   const visitor = (g) => ({ key: g.id, g, l: lineOf(g.line_id), still: stillOf(g.video_url), clip: smallOf(g.video_url), full: g.video_url, when: clock(g.day_time), t: minutes(g.day_time),
-    subs: [g.place, g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
+    subs: [placeOf(g), g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
   const novels = data.works.filter((w) => w.loop).map((w) => ({ key: w.id, w, still: w.still, clip: mediaURL(w.loop), full: mediaURL(w.loop), when: `${firstYear(w)}년`,
     subs: [`${w.person}, ${w.ages ? ageName(w.ages[0].n) : w.personAge}`] }));
   const step = () => { const li = strip.children[0]; return li ? li.offsetWidth + parseFloat(getComputedStyle(strip).columnGap || 0) : 1; };
@@ -100,7 +100,7 @@
   let known = null, signature = null;
   function paintWall(days) {
     $("all").hidden = days.length < 2;
-    $("wall").innerHTML = days.map((x) => `<li><button type="button" class="w-item" data-key="${esc(x.key)}"><img src="${esc(x.still)}" alt="" loading="lazy" width="360" height="640"><b>${esc(x.when)}</b><span>${esc(x.g.place)}</span></button></li>`).join("");
+    $("wall").innerHTML = days.map((x) => `<li><button type="button" class="w-item" data-key="${esc(x.key)}"><img src="${esc(x.still)}" alt="" loading="lazy" width="360" height="640"><b>${esc(x.when)}</b><span>${esc(placeOf(x.g))}</span></button></li>`).join("");
   }
   $("wall").addEventListener("click", (e) => { const b = e.target.closest("[data-key]"); if (b) { hands(); const i = items.findIndex((x) => x.key === b.dataset.key); goTo(i, false); activate(i); open(i); } });
   function show(list, { focus } = {}) {

@@ -8,6 +8,10 @@ const wide = matchMedia("(min-width: 1000px)");
 /* ---------------- 데이터 ---------------- */
 let API_BASE = "";
 let MEDIA_BASE = "";   // 영상만 다른 곳에 둘 때 works.json 의 exhibition.mediaBase 에 주소를 넣는다
+let NAMES = {};        // 기획자가 이름을 붙인 관람객 영상 (works.json 의 exhibition.names)
+const nameOf = (g) => NAMES[g.id] || "";
+const whose = (g) => `${nameOf(g) || "관람객"}의 하루`;
+const placeOf = (g) => [nameOf(g), g.place].filter(Boolean).join(", ");      // 김영훈, 도서관
 async function loadJSON(url) {
   const r = await fetch(url, { cache: "no-cache" });
   if (!r.ok) throw new Error(url);
@@ -16,6 +20,7 @@ async function loadJSON(url) {
 async function loadData() {
   const d = await loadJSON("data/works.json");
   MEDIA_BASE = d.exhibition.mediaBase || "";
+  NAMES = d.exhibition.names || {};
   await checkDoor(d.exhibition);
   return d;
 }
@@ -350,7 +355,7 @@ const pairHTML = (l) => `<p class="p-kind">가장 가까운 소설 속 하루</p
   <div class="p-text"><p>${esc(l.quote)}</p></div><p class="src">원문: ${esc(l.src)}</p>`;
 const toldHTML = (g) => (g.story ? `<p class="p-story">${esc(g.story)}</p>` : g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : "");   // 직접 적은 글이 있으면 그대로 보여 준다
 function visitorPaper(g, l) {
-  return `<p class="p-who">2026 관람객의 하루${g.dry_run ? " (시험 영상)" : ""}</p>
+  return `<p class="p-who">2026 ${esc(whose(g))}${g.dry_run ? " (시험 영상)" : ""}</p>
     <h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>
     ${toldHTML(g)}
     ${l ? pairHTML(l) : ""}

@@ -16,7 +16,7 @@ async function renderDay() {
   document.title = `${clock(d.day_time)} ${d.place} | 오늘의 하루들`;
   root.innerHTML = `<div class="d-screen" id="d-screen" hidden></div>
     <div class="d-paper"><div class="d-track" id="d-track" hidden></div>
-      <p class="p-who">2026 ${rec ? "나의 하루" : "관람객의 하루"}${d.dry_run ? " (시험 영상)" : ""}</p>
+      <p class="p-who">2026 ${nameOf(d) ? esc(whose(d)) : rec ? "나의 하루" : "관람객의 하루"}${d.dry_run ? " (시험 영상)" : ""}</p>
       <h1 class="p-when"><b>${esc(clock(d.day_time))}</b> ${esc(d.place)}</h1>
       ${toldHTML(d)}
       ${rec && rec.worry ? `<p class="hint">마음에 걸린 일: ${esc(rec.worry)} (다른 사람에게는 보이지 않습니다)</p>` : ""}
