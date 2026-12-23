@@ -15,7 +15,7 @@ function qrSVG(text) {
   let visitors = [], queue = [], fresh = [], turn = 0, timer = 0;
   const shown = new Set();
   async function sync(first) {
-    if (!API_BASE) return;
+    if (!API_BASE && (first || !(await checkDoor(data.exhibition)))) return;      // 틀어 둔 사이에 관람객 영상이 켜지면 이어서 받는다
     try {
       const g = await (first ? apiAwake("/gallery") : api("/gallery"));
       if (!Array.isArray(g)) return;

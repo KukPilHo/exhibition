@@ -16,8 +16,25 @@ async function loadJSON(url) {
 async function loadData() {
   const d = await loadJSON("data/works.json");
   MEDIA_BASE = d.exhibition.mediaBase || "";
-  API_BASE = (d.exhibition.apiBase || "").replace(/\/$/, "");
+  await checkDoor(d.exhibition);
   return d;
+}
+// 관람객 영상을 지금 받는지 확인한다. 생성 서버가 힉스필드 키를 확인하면 signal 파일에 true 를 적고, 그때부터 저절로 열린다.
+// 키가 없거나, 서버나 저장소에 닿지 않으면 API_BASE 를 비워 두고 원문 카드만 드린다
+async function checkDoor(ex) {
+  const api = (ex.apiBase || "").replace(/\/$/, "");
+  let on = !!api;
+  if (api && ex.signal) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 4000);
+    try {
+      const r = await fetch(`${ex.signal}?t=${Math.floor(Date.now() / 60000)}`, { signal: stop.signal });
+      on = r.ok ? (await r.json()).video === true : false;
+      store.set("door", on);
+    } catch (e) { on = store.get("door", false); }          // 연결이 잠깐 안 되면 앞서 본 대로
+    clearTimeout(t);
+  }
+  API_BASE = on ? api : "";
+  return on;
 }
 const mediaURL = (p) => (!p || /^https?:/.test(p) || !MEDIA_BASE ? p : MEDIA_BASE.replace(/\/?$/, "/") + p.replace(/^\.?\//, ""));
 const firstYear = (w) => String(w.year).slice(0, 4);
@@ -311,9 +328,9 @@ function scenePaper(w, s) {
     <h2 class="p-when"><b>${esc(s.when)}</b> ${esc(s.where)}</h2>
     <div class="p-text${s.kind === "장면 요약" ? " sum" : ""}">${s.text.map((t, i) => `<p>${i ? "" : `<span class="tag">${esc(s.kind)}</span> `}${t.head ? `<b>${esc(t.head)}</b> ` : ""}${esc(t.text)}</p>`).join("")}</div>
     ${s.ex ? `<div class="p-ex"><p><span class="tag">${esc(s.ex.label)}</span> ${esc(s.ex.text)}</p><p class="src">${esc(s.ex.src)}</p></div>` : ""}
-    ${s.cond ? `<div class="p-cond"><p><span class="tag">그날의 조건</span> ${esc(s.cond)}</p></div>` : ""}
+    ${s.cond ? `<div class="p-cond"><p><span class="tag">그 당시 시대상</span> ${esc(s.cond)}</p></div>` : ""}
     <details class="p-more"><summary>출처</summary>
-      ${s.cond ? `<p class="src">그날의 조건: ${esc(s.csrc)}</p>` : ""}
+      ${s.cond ? `<p class="src">그 당시 시대상: ${esc(s.csrc)}</p>` : ""}
       <p class="src">${esc(s.foot)}${s.basis ? `. 확인: ${esc(s.basis)}` : ""}</p><p class="src">${esc(s.note)}</p></details>`;
 }
 function openPerson(works, scenes, id, { onRecord } = {}) {
