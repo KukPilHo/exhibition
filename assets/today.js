@@ -12,7 +12,7 @@
   /* ---------- 한 장씩 넘기는 화면 ---------- */
   let items = [], at = 0, touched = false, auto = !calm.matches;
   const visitor = (g) => ({ key: g.id, g, l: lineOf(g.line_id), still: stillOf(g.video_url), clip: smallOf(g.video_url), full: g.video_url, when: clock(g.day_time), t: minutes(g.day_time),
-    subs: [placeOf(g), g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
+    subs: [placeOf(g), g.say || g.doing || (g.story ? headline({ story: g.story }) : "")].filter(Boolean) });
   const novels = data.works.filter((w) => w.loop).map((w) => ({ key: w.id, w, still: w.still, clip: mediaURL(w.loop), full: mediaURL(w.loop), when: `${firstYear(w)}년`,
     subs: [`${w.person}, ${w.ages ? ageName(w.ages[0].n) : w.personAge}`] }));
   const step = () => { const li = strip.children[0]; return li ? li.offsetWidth + parseFloat(getComputedStyle(strip).columnGap || 0) : 1; };
@@ -85,7 +85,7 @@
     if (it.w) return openPerson(data.works, await loadJSON("data/scenes.json"), it.key, { onRecord: () => { closeLayer(); setTimeout(() => paper.open("write"), 80); } });
     const days = items.filter((x) => x.g), v = strip.querySelector("video");
     if (v) v.pause();
-    Viewer.open(days.map((x) => ({ video: x.full, still: x.still, sound: false, html: visitorPaper(x.g, x.l), nextLabel: "다음 사람" })), days.indexOf(it),
+    Viewer.open(days.map((x) => ({ video: x.full, still: x.still, sound: !!x.g.say, subs: saySubs(x.g), html: visitorPaper(x.g, x.l), nextLabel: "다음 사람" })), days.indexOf(it),
       { onClose: (k) => { const n = items.indexOf(days[k]); if (n === at) { const w = strip.querySelector("video"); if (w) w.play().catch(() => {}); } else goTo(n, false); } });
   }
   strip.addEventListener("click", (e) => {

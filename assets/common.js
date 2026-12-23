@@ -354,6 +354,8 @@ const pairHTML = (l) => `<p class="p-kind">가장 가까운 소설 속 하루</p
   <p class="p-who">${esc(l.year)} ${esc(l.book)} ${esc(l.person)}, ${esc(l.ageText)}</p>
   <div class="p-text"><p>${esc(l.quote)}</p></div><p class="src">원문: ${esc(l.src)}</p>`;
 const toldHTML = (g) => (g.story ? `<p class="p-story">${esc(g.story)}</p>` : g.doing || g.holding ? `<p class="p-day">${esc([g.doing, g.holding].filter(Boolean).join(", "))}</p>` : "");   // 직접 적은 글이 있으면 그대로 보여 준다
+const sayHTML = (g, tip = false) => (g.say ? `<p class="p-say">${esc(g.say)}</p>${tip ? '<p class="hint">영상의 소리를 켜면 목소리가 들립니다.</p>' : ""}` : "");     // 영상 속에서 한 말
+const saySubs = (g) => (g.say ? [[0, 999, [g.say]]] : []);
 function visitorPaper(g, l) {
   return `<p class="p-who">2026 ${esc(whose(g))}${g.dry_run ? " (시험 영상)" : ""}</p>
     <h2 class="p-when"><b>${esc(clock(g.day_time))}</b> ${esc(g.place)}</h2>

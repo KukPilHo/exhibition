@@ -57,10 +57,21 @@ function qrSVG(text) {
       ${visitors.length ? `<p class="count">지금까지 ${visitors.length}명이 하루를 남겼습니다.</p>` : ""}</div>${qrSVG(joinURL())}`;
     between.hidden = false; stage.hidden = true;
   }
-  async function next() {
+  // 무한 반복: 한 편이 끝나거나, 틀지 못하거나, 화면이 멎어도 다음 편으로 넘어간다. 사람이 끌 때까지 멈추지 않는다
+  let moved = Date.now(), lastT = -1;
+  const next = () => { moved = Date.now(); step().catch(() => { clearTimeout(timer); timer = setTimeout(next, 3000); }); };
+  setInterval(() => {
+    if ($("overlay").hidden !== true) return;
+    if (v.currentTime !== lastT) { lastT = v.currentTime; moved = Date.now(); }
+    const still = Date.now() - moved;
+    if (still > 8000 && !stage.hidden && v.paused && !v.ended) v.play().catch(() => {});       // 잠깐 멈춘 것이면 이어서 튼다
+    if (still > 45000) next();                                                                  // 45초 동안 아무것도 움직이지 않으면 다음 편으로
+  }, 4000);
+  const soonish = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);          // 서버가 느려도 상영은 기다리지 않는다
+  async function step() {
     const me = ++turn;
     clearTimeout(timer);
-    if (!queue.length) { await sync(false); if (me !== turn) return; queue = lap(); tidy(); }
+    if (!queue.length) { await soonish(sync(false), 3000); if (me !== turn) return; queue = lap(); tidy(); }
     const it = fresh.shift() || queue.shift();
     if (it.invite) { invite(); timer = setTimeout(next, INVITE_SEC * 1000); return; }
     const src = await local(urlOf(it));
@@ -75,6 +86,7 @@ function qrSVG(text) {
       const box = side.firstElementChild, room = side.clientHeight * 0.9;             // 글이 길면 종이에 들어올 만큼 줄인다
       if (box.offsetHeight > room) box.style.zoom = room / box.offsetHeight;
     }
+    $("p-subs").innerHTML = it.visitor && it.visitor.say ? `<span>${esc(it.visitor.say)}</span>` : "";
     v.dataset.left = it.visitor ? "1" : "0";      // 짧은 관람객 영상은 두 번 보여 준다
     v.src = src;
     v.play().catch(() => {});
@@ -82,7 +94,7 @@ function qrSVG(text) {
     if (soon) local(urlOf(soon));
   }
   v.addEventListener("ended", () => { if (v.dataset.left === "1") { v.dataset.left = "0"; v.currentTime = 0; v.play().catch(() => {}); } else next(); });
-  v.addEventListener("error", () => { if (v.getAttribute("src")) timer = setTimeout(next, 1500); });
+  v.addEventListener("error", () => { if (v.getAttribute("src")) clearTimeout(timer), timer = setTimeout(next, 1500); });
   const awake = () => navigator.wakeLock?.request("screen").catch(() => {});     // 화면이 꺼지지 않게 한다
   const begin = async () => {
     $("start").disabled = true; $("start").textContent = "영상을 불러오는 중입니다";

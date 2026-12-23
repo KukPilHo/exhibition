@@ -204,6 +204,7 @@ svg { display: block; }
 .p-when { margin-top: 2px; font-size: 20px; line-height: 1.45; }
 .p-when b { color: var(--inkblue); font-weight: 600; }
 .p-day { font-size: 16px; }
+.p-say { margin-top: 10px; padding-left: 12px; border-left: 3px solid #6888a1; font: 600 16px/1.6 var(--serif); }
 .p-story { margin-top: 8px; font: 600 16px/1.75 var(--serif); white-space: pre-line; }
 .p-kind { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--inkblue); }
 .p-text { margin-top: 4px; font: 600 17px/1.75 var(--serif); }
@@ -411,6 +412,8 @@ svg { display: block; }
 .p-paper { display: flex; flex-direction: column; justify-content: center; padding: 6vh 5vw; background: var(--paper); color: var(--ink); }
 .p-paper .p-who { font-size: 2.4vh; }
 .p-paper .p-when { font-size: 5vh; line-height: 1.35; }
+.stage:not(.visitor) #p-subs { display: none; }
+.stage #p-subs { bottom: 7vh; } .stage #p-subs span { max-width: 48vh; padding: .8vh 1.6vh; font-size: 2.9vh; }
 .p-paper .p-day { font-size: 3vh; } .p-paper .p-story { font-size: 2.8vh; line-height: 1.7; }
 .p-paper .p-kind { margin-top: 5vh; font-size: 2.2vh; }
 .p-paper .p-text { font-size: 3.2vh; line-height: 1.7; }
