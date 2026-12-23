@@ -128,6 +128,7 @@ svg { display: block; }
 .w-body { flex: 1; padding: 22px 0 18px; }
 .w-body h2 { font-size: 22px; line-height: 1.4; }
 .w-body h3 { margin-top: 22px; font-size: 16px; font-weight: 600; }
+.care { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 8px; background: var(--paper-hi); font-size: 15px; line-height: 1.65; } .care a { font-weight: 700; color: var(--ink); }
 .hint { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
 .field { width: 100%; height: 50px; margin-top: 14px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--paper-hi); color: var(--ink); font-size: 17px; -webkit-appearance: none; appearance: none; }
 .field::placeholder { color: #6a7581; opacity: 1; }
@@ -188,7 +189,7 @@ svg { display: block; }
 @keyframes work { 50% { box-shadow: 0 0 0 5px rgba(104, 136, 161, .25); } }
 .card-pair { margin-top: 24px; }
 .card-pair dl { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.65; }
-.card-pair dl div { display: grid; grid-template-columns: 68px 1fr; gap: 8px; }
+.card-pair dl div { display: grid; grid-template-columns: 88px 1fr; gap: 8px; }
 .card-pair dt { color: var(--inkblue); font-weight: 600; }
 .r-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .r-actions .btn { flex: 1 1 auto; }
@@ -209,7 +210,10 @@ svg { display: block; }
 .p-text p + p { margin-top: 6px; }
 .p-text b { color: var(--inkblue); }
 .p-text .tag { margin-right: 4px; font: 600 13px/1 var(--sans); color: var(--inkblue); }
-.p-ex { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); font: 500 14.5px/1.7 var(--serif); color: var(--ink-2); }
+.p-text.sum { font: 500 16px/1.7 var(--sans); }
+.p-ex { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--blue); font: 600 16px/1.7 var(--serif); color: var(--ink); }
+.p-cond { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 15px; line-height: 1.65; }
+.p-cond .tag { margin-right: 4px; font: 600 13px/1 var(--sans); color: var(--inkblue); }
 .p-ex .tag { margin-right: 4px; font: 600 12.5px/1 var(--sans); color: var(--inkblue); }
 .p-ex .src { margin-top: 2px; font-family: var(--sans); font-size: 12.5px; }
 .src { font-size: 13px; line-height: 1.6; color: var(--ink-2); }
@@ -228,6 +232,7 @@ svg { display: block; }
 .v-video { width: 100%; height: 100%; object-fit: cover; }
 .v-frame .ai { top: 17px; left: 14px; }
 .v-frame .subs { bottom: 16px; }
+.v-frame .subs.top { inset: 64px 8px auto; }
 .v-state { position: absolute; inset: 0; display: grid; place-items: center; border: 0; background: none; color: #fff; }
 .v-state svg { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: rgba(18, 17, 16, .74); }
 .v-close, .v-sound { position: absolute; z-index: 2; top: calc(6px + env(safe-area-inset-top)); right: 10px; }
@@ -239,9 +244,11 @@ svg { display: block; }
 .v-seg i { flex: 1; height: 3px; background: var(--hair); }
 .v-seg i.on { background: var(--blue); }
 .v-seg:empty { padding: 14px 0 0; }
-.v-text { max-height: 184px; overflow: hidden; }
-.viewer.long:not(.more) .v-text { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
-.viewer.more .v-text { max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }
+.v-text { display: flex; flex-direction: column; max-height: 38vh; overflow: hidden; }          /* 휴대폰에서도 그날의 조건이 첫 화면에 보이게 한다 */
+@media (max-height: 700px) { .v-text { max-height: 49vh; } }                       /* 작은 휴대폰 */
+.v-text > * { flex: none; } .v-text .p-cond { order: 1; } .v-text .p-ex { order: 2; } .v-text .p-more { order: 3; }
+.viewer.long:not(.more) .v-text { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.viewer.more .v-text { max-height: 58vh; overflow-y: auto; overscroll-behavior: contain; }
 .v-more { position: absolute; right: 12px; bottom: 100%; z-index: 2; display: none; align-items: center; gap: 2px; min-height: 36px; margin-bottom: 0; padding: 0 8px 0 14px; border: 0; border-radius: 8px 8px 0 0; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; }
 .v-more svg { width: 20px; height: 20px; }
 .viewer.long .v-more { display: inline-flex; }
@@ -277,7 +284,7 @@ svg { display: block; }
   .viewer[open] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(420px, 34vw); }
   .v-screen { display: grid; place-items: center; }
   .v-frame { position: relative; inset: auto; height: min(94vh, 960px); aspect-ratio: 9 / 16; }
-  .v-frame .subs { bottom: 11%; }
+  .v-frame .subs { bottom: 11%; } .v-frame .subs.top { inset: 12% 8px auto; }
   .v-frame .subs span { font-size: 19px; padding: 6px 13px; }
   .v-close, .v-sound { top: 20px; }
   .v-close { right: 20px; } .v-sound { right: 72px; }
@@ -286,6 +293,7 @@ svg { display: block; }
   .viewer.long:not(.more) .v-text { -webkit-mask-image: none; mask-image: none; }
   .viewer.long .v-more, .v-prev, .v-next { display: none; }
   .v-nav { display: flex; }
+  .v-text .p-ex, .v-text .p-cond, .v-text .p-more { order: 0; }                       /* 자리가 넉넉한 화면에서는 영상과 같은 차례: 요약, 원문, 조건 */
   .v-text .p-when { font-size: 26px; }
   .v-text .p-text { font-size: 21px; }
   .v-nav { padding-top: 28px; }
@@ -303,6 +311,7 @@ svg { display: block; }
 .ask p { font: 600 17px/1.5 var(--serif); }
 .ask .cells { margin-top: 8px; }
 .ask .cells button { height: 46px; border-color: #47464c; color: var(--white); }
+.ask .ask-note { margin-top: 6px; font: 400 13px/1.5 var(--sans); color: var(--gray); }
 .home .cells button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .answer-box { margin-top: 14px; }
 .answer-box > p { max-width: 34em; font: 600 16px/1.65 var(--serif); }
@@ -311,6 +320,7 @@ svg { display: block; }
 .people li { flex: none; width: clamp(118px, 33vw, 200px); scroll-snap-align: start; transition: opacity .3s; }
 .people p { margin-top: 9px; font-size: 14px; line-height: 1.45; color: var(--gray); }
 .people p b { display: block; font: 600 21px/1.3 var(--serif); color: var(--white); }
+.people .era { display: block; font-size: 13px; color: var(--sky); }                       /* 같은 나이, 다른 조건 */
 .people.picked li:not(.hit) { opacity: .28; }
 .you .frame { display: flex; flex-direction: column; justify-content: space-between; padding: 12px; background: var(--paper); color: var(--ink); text-decoration: none; }
 .you .ms { width: 100%; font-size: 15px; row-gap: 5px; }
@@ -345,7 +355,7 @@ svg { display: block; }
   .home .bar { height: 64px; }
   .meet h1 { font-size: clamp(52px, 5.9vw, 84px); }
   .meet h1 span { white-space: normal; }
-  .meet-head p { font-size: 17px; margin-top: 14px; }
+  .meet-head p { max-width: 46em; font-size: 17px; margin-top: 14px; }
   .ask { display: flex; align-items: center; gap: 28px; margin-top: 26px; }
   .ask p { font-size: 20px; }
   .ask .cells { width: 520px; margin: 0; }
@@ -443,3 +453,17 @@ svg { display: block; }
 .sign p { margin-top: 12mm; font-size: 6mm; line-height: 1.6; }
 .sign .sign-foot { margin-top: auto; font-size: 4mm; color: var(--ink-2); }
 @media print { @page { size: A4; margin: 0; } .sign-tools { display: none; } .sign-page, .sign { margin: 0; background: #fff; } .ms i { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+/* ================= 기획과 자료 ================= */
+.about .bar { color: var(--ink); } .about .bar-link { color: var(--ink-2); }
+.doc { max-width: 760px; margin: 0 auto; padding: 24px var(--pad) 40px; }
+.doc h1 { font-size: clamp(30px, 8vw, 44px); line-height: 1.3; }
+.doc section { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--hair); }
+.doc h2 { font-size: 24px; line-height: 1.4; }
+.doc h3 { margin-top: 22px; font: 600 15px/1.5 var(--sans); color: var(--inkblue); }
+.doc section > p { margin-top: 14px; font: 600 17px/1.9 var(--serif); } .doc section > .src { margin-top: 12px; font: 400 13px/1.65 var(--sans); }
+.toc div p { margin-top: 6px; font-size: 15px; line-height: 1.7; }
+.doc ul { margin-top: 6px; } .doc ul li { padding: 5px 0 5px 14px; border-left: 2px solid var(--hair); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; } .doc ul a { color: var(--inkblue); text-underline-offset: 3px; }
+.toc { margin-top: 12px; } .toc li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--hair); }
+.toc b { font: 600 16px/1.5 var(--serif); color: var(--inkblue); } .toc strong { display: block; font: 600 17px/1.5 var(--serif); } .toc em { margin-left: 10px; font: 600 14px/1.5 var(--sans); color: var(--inkblue); } .toc span { font-size: 14px; color: var(--ink-2); }
+.about .foot { color: var(--ink-2); } .foot a { text-underline-offset: 3px; }

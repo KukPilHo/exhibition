@@ -4,16 +4,16 @@
   try { [data, scenes] = await Promise.all([loadData(), loadJSON("data/scenes.json")]); }
   catch (e) { $("people").innerHTML = "<li>전시 내용을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</li>"; return; }
   const works = data.works, cast = works.filter((w) => scenes[w.id]), others = works.filter((w) => w.person && !scenes[w.id]);
-  const ageText = (w) => (w.ages ? w.ages.map((a) => ageName(a.n)).join(", ") : w.personAge);
+  const ageText = (w) => (w.ages ? w.ages.filter((a) => !a.year).map((a) => ageName(a.n)).join(", ") : w.personAge);      // year가 붙은 나이는 해가 바뀐 뒤의 나이
   let age = store.get("age", null);
 
   /* ---------- 1934년부터 2023년까지, 그리고 당신 ---------- */
   const people = $("people");
   const cell = (c, k = "") => `<i class="${k}">${c}</i>`;
   people.innerHTML = cast.map((w) => `<li data-id="${esc(w.id)}"><button class="frame" type="button" aria-label="${esc(`${firstYear(w)}년 ${w.person}의 하루 보기`)}">${frameHTML({ still: w.still })}</button>
-      <p><b>${esc(firstYear(w))}</b>${esc(w.person)}, ${esc(ageText(w))}</p></li>`).join("")
+      <p><b>${esc(firstYear(w))}</b>${esc(w.person)}, ${esc(ageText(w))}${w.condition ? `<span class="era">${esc(w.condition)}</span>` : ""}</p></li>`).join("")
     + `<li class="you"><a class="frame" href="today.html#write"><span class="ms" style="--cols:5" aria-hidden="true">${["", "나", "는", "", ["", "gap"], ["", "gap"], ["", "gap"], ["", "gap"], "에", "", "있", "었", "다", ".", ""].map((c, i) => (Array.isArray(c) ? cell(c[0], `${c[1]}${(i + 1) % 5 ? "" : " e"}`) : cell(c, (i + 1) % 5 ? "" : "e"))).join("")}</span>
-      <span class="you-text">나의 하루도 기록하기</span></a><p><b>2026</b><span id="you-age">당신</span></p></li>`;
+      <span class="you-text">나의 하루도 기록하기</span></a><p><b>2026</b><span id="you-age">당신</span><span class="era">당신의 조건</span></p></li>`;
   const open = (id) => openPerson(works, scenes, id, { onRecord: () => { location.href = "today.html#write"; } });
   people.addEventListener("click", (e) => { const li = e.target.closest("li[data-id]"); if (li && e.target.closest(".frame")) open(li.dataset.id); });
 
@@ -80,6 +80,7 @@
     $("days").innerHTML = list.slice(0, 8).map((g) => `<li><a class="frame" href="day.html#${esc(g.id)}" aria-label="${esc(`${clock(g.day_time)} ${g.place}`)}">${frameHTML({ still: stillOf(g.video_url), when: clock(g.day_time) })}</a><p>${esc(g.place)}</p></li>`).join("");
   }
   if (API_BASE) {                                 // 관람객 영상을 켰을 때만
+    document.querySelector('.bar-links a[href="today.html"]').textContent = "오늘의 하루들";
     $("then-lead").textContent = "관람객이 적은 하루도 짧은 영상이 되어 전시에 걸립니다.";
     days(store.get("gallery", []));
     apiAwake("/gallery").then((l) => { if (Array.isArray(l)) { store.set("gallery", l.slice(0, 60)); days(l); } }).catch(() => {});

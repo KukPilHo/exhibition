@@ -38,17 +38,19 @@ const minutes = (t) => { const [h, m] = hm(t); return h * 60 + m; };
 
 // 나이가 같은 소설 속 사람. 정확한 나이가 적힌 인물만 센다
 function sameAge(n, works) {
-  const all = works.flatMap((w) => (w.ages || []).map((a) => ({ ...a, w }))).sort((a, b) => firstYear(a.w) - firstYear(b.w));
+  const all = works.flatMap((w) => (w.ages || []).map((a) => ({ ...a, w, year: a.year || firstYear(w) }))).sort((a, b) => a.year - b.year);
+  // 영상이 있는 사람 가운데 나이가 가장 가까운 사람
+  const film = all.filter((a) => a.w.loop), d = Math.min(...film.map((a) => Math.abs(a.n - n))), near = film.filter((a) => Math.abs(a.n - n) === d);
+  const nearText = near.map((a) => `${a.year}년 ${a.who}(${ageName(a.n)})`).join(", ");
   const hit = all.filter((a) => a.n === n);
   if (hit.length) {
-    const names = hit.map((a) => `${firstYear(a.w)}년 ${a.who}`);
-    return { hit, text: `${names.join(", ")}도 ${ageName(n)}${batchim(ageName(n)) ? "이었" : "였"}습니다.` };
+    const names = hit.map((a) => `${a.year}년 ${a.who}`);
+    return { hit: d ? [...hit, ...near] : hit, text: `${names.join(", ")}도 ${ageName(n)}${batchim(ageName(n)) ? "이었" : "였"}습니다.${d ? ` 영상으로 옮긴 사람 가운데 가장 가까운 사람은 ${nearText}입니다.` : ""}` };
   }
   if (n < 20 || n > 29) return { hit, text: "소설 속 사람들은 모두 20대입니다. 지금 나이의 하루를 그대로 적어 주세요." };
-  const below = all.filter((a) => a.n < n).sort((a, b) => b.n - a.n)[0], above = all.filter((a) => a.n > n).sort((a, b) => a.n - b.n)[0];
-  const gap = (a) => `${["", "한", "두", "세", "네"][Math.abs(a.n - n)]} 살`;
-  const near = [below && `${below.who}보다 ${gap(below)} 많`, above && `${above.who}보다 ${gap(above)} 적`].filter(Boolean);
-  return { hit, text: `소설 속에 ${ageName(n)}${batchim(ageName(n)) ? "은" : "는"} 없습니다. ${near.length === 2 ? `${near[0]}고 ${near[1]}습니다.` : `${near[0]}습니다.`}` };
+  // 꼭 같은 나이가 없으면 가장 가까운 사람으로 이어 준다
+  const unsaid = works.filter((w) => w.loop && !w.ages).map((w) => ({ w }));                                                                 // 채영신: 나이가 숫자로 적히지 않은 20대
+  return { hit: [...near, ...unsaid], text: `${ageName(n)}에 가장 가까운 사람은 ${nearText}입니다. 나이가 숫자로 적히지 않은 1935년 채영신도 20대입니다.` };
 }
 
 const HERE = matchMedia("(pointer: coarse)").matches ? "휴대폰" : "컴퓨터";     // 안내 글에서 부르는 이름
@@ -256,6 +258,7 @@ const Viewer = (() => {
   function paint() {
     const it = items[at], video = q("video");
     q(".subs").innerHTML = "";
+    q(".subs").classList.toggle("top", !!it.subsTop);      // 화면 아래 글씨(칠판)를 가리지 않게
     video.poster = it.still;
     video.style.objectPosition = `50% ${it.focus ?? 12}%`;
     video.loop = !it.sound;
@@ -306,17 +309,18 @@ const Viewer = (() => {
 function scenePaper(w, s) {
   return `<p class="p-who">${esc(firstYear(w))} ${esc(w.work)} ${s.who ? esc(s.who) : `${esc(w.person)}, ${esc(w.ages ? ageName(w.ages[0].n) : w.personAge)}`}</p>
     <h2 class="p-when"><b>${esc(s.when)}</b> ${esc(s.where)}</h2>
-    <div class="p-text">${s.text.map((t, i) => `<p>${i ? "" : `<span class="tag">${esc(s.kind)}</span> `}${t.head ? `<b>${esc(t.head)}</b> ` : ""}${esc(t.text)}</p>`).join("")}</div>
+    <div class="p-text${s.kind === "장면 요약" ? " sum" : ""}">${s.text.map((t, i) => `<p>${i ? "" : `<span class="tag">${esc(s.kind)}</span> `}${t.head ? `<b>${esc(t.head)}</b> ` : ""}${esc(t.text)}</p>`).join("")}</div>
     ${s.ex ? `<div class="p-ex"><p><span class="tag">${esc(s.ex.label)}</span> ${esc(s.ex.text)}</p><p class="src">${esc(s.ex.src)}</p></div>` : ""}
-    <details class="p-more"><summary>${s.cond ? "그날의 조건과 출처" : "출처"}</summary>
-      ${s.cond ? `<p>${esc(s.cond)}</p><p class="src">출처: ${esc(s.csrc)}</p>` : ""}
-      <p class="src">${esc(s.foot)}</p><p class="src">${esc(s.note)}</p></details>`;
+    ${s.cond ? `<div class="p-cond"><p><span class="tag">그날의 조건</span> ${esc(s.cond)}</p></div>` : ""}
+    <details class="p-more"><summary>출처</summary>
+      ${s.cond ? `<p class="src">그날의 조건: ${esc(s.csrc)}</p>` : ""}
+      <p class="src">${esc(s.foot)}${s.basis ? `. 확인: ${esc(s.basis)}` : ""}</p><p class="src">${esc(s.note)}</p></details>`;
 }
 function openPerson(works, scenes, id, { onRecord } = {}) {
   const list = works.filter((w) => scenes[w.id]);
   const items = list.flatMap((w, wi) => scenes[w.id].map((s, i, all) => {
     const last = i === all.length - 1, after = list[wi + 1];
-    return { video: mediaURL(s.video), still: s.still, focus: s.focus, turn: last, sound: true, subs: s.subs, count: [i + 1, all.length], html: scenePaper(w, s),
+    return { video: mediaURL(s.video), still: s.still, focus: s.focus, subsTop: s.subsTop, turn: last, sound: true, subs: s.subs, count: [i + 1, all.length], html: scenePaper(w, s),
       nextLabel: !last ? "다음 장면" : after ? `다음 사람, ${after.person}` : "나의 하루도 기록하기", onNext: last && !after ? onRecord : null };
   }));
   const start = list.slice(0, list.findIndex((w) => w.id === id)).reduce((n, w) => n + scenes[w.id].length, 0);

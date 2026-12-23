@@ -22,7 +22,7 @@
     <h1>그렇다면<br>나의 하루는?</h1>
     <div class="ms" style="--cols:14" aria-hidden="true" id="sign-ms"></div>
     <div id="qr"></div>
-    <p>휴대폰 카메라로 찍으면 다른 사람의 하루를 보고,<br>나의 하루도 기록할 수 있습니다.</p>
+    <p id="sign-text">휴대폰 카메라로 찍으면 나의 하루를 적고,<br>가장 가까운 소설 속 하루를 원문 카드로 받습니다.</p>
     <p class="sign-foot">그들도 우리와 같은 나이였다: 20대의 하루, 기획 국필호</p>
   </main>
   <script src="assets/qrcode.js"></script>
@@ -39,6 +39,7 @@
     $("sign-ms").style.setProperty("--cols", $("sign-ms").children.length);
     $("code").value = entryCode(); $("code").oninput = draw; $("print").onclick = () => print(); $("tools").onsubmit = (e) => e.preventDefault();
     draw();
+    loadData().then(() => { if (API_BASE) $("sign-text").innerHTML = "휴대폰 카메라로 찍으면 다른 사람의 하루를 보고,<br>나의 하루도 기록할 수 있습니다."; }).catch(() => {});
   </script>
 </body>
 </html>

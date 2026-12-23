@@ -7,6 +7,7 @@
   try { const [a, b] = await Promise.all([loadData(), loadJSON("data/days.json")]); data = a; lines = b.lines; }
   catch (e) { title.textContent = "전시 내용을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요."; return; }
   const lineOf = (id) => lines.find((l) => l.id === id);
+  if (API_BASE) $("foot-ai").firstChild.textContent = "영상은 소설이나 관람객이 적은 문장을 바탕으로 만든 AI 재현이며, 실제 인물이 아닙니다. ";
 
   /* ---------- 한 장씩 넘기는 화면 ---------- */
   let items = [], at = 0, touched = false, auto = !calm.matches;

@@ -8,7 +8,11 @@
     "subtitle": "20대의 하루",
     "tagline": "1934년 경성의 전차에서 2026년 화면 앞의 당신까지",
     "curator": "국필호",
-    "course": "서강대학교 문학과 문화콘텐츠 (2026년 2학기) 문학전시 도록 중간결과물"
+    "course": "서강대학교 문학과 문화콘텐츠 (2026년 2학기) 문학전시 도록",
+    "openVideo": "videos/hall-open-v1.mp4",
+    "closeVideo": "videos/hall-close-v1.mp4",
+    "condAsk": "그 하루를 만든 조건이 있었나요?",
+    "condHint": "시급, 월세, 통학 시간처럼 내가 고르지 않은 것 하나면 됩니다. 소설 속 사람의 조건과 나란히 카드에 적힙니다."
   },
   "works": [
     {
@@ -40,10 +44,10 @@
       "year": "1934",
       "character": "구보(26)",
       "scene": "1934년 여름 한낮, 경성 동대문행 전차",
-      "length": "1분 26초 (다섯 컷)",
+      "length": "1분 41초 (다섯 컷)",
       "status": "final",
       "statusNote": "",
-      "video": "videos/ch1-kubo-v7.mp4",
+      "video": "videos/ch1-kubo-v8.mp4",
       "poster": "images/ch1-kubo-poster.jpg",
       "summary": "직업도 아내도 없는 스물여섯 살 아들이라는 어머니의 서술로 작품이 시작되고, 구보는 정류장의 사람들이 저마다 갈 곳을 가지고 전차에 오르자 혼자 남는 외로움에 뒤늦게 움직이는 전차에 오른다.",
       "source": "박태원, 「소설가 구보씨의 일일」(『조선중앙일보』, 1934. 8. 1.~9. 19.), 『성탄제』, 을유문화사, 1948",
@@ -56,11 +60,12 @@
         }
       ],
       "still": "images/stills/kubo.jpg",
-      "loop": "videos/loops/kubo.mp4"
+      "loop": "videos/loops/kubo.mp4",
+      "condition": "식민지 경제"
     },
     {
       "id": "interlude1",
-      "order": "막간 1",
+      "order": "함께 읽을 작품",
       "era": "1930년대",
       "group": "1930s",
       "title": "바느질하는 방",
@@ -85,7 +90,7 @@
     },
     {
       "id": "interlude2-sangroksu",
-      "order": "막간 2",
+      "order": "제2장",
       "era": "1930년대",
       "group": "1930s",
       "title": "먼동이 틀 때부터 밤까지",
@@ -94,21 +99,22 @@
       "year": "1935~1936",
       "character": "채영신(20대)",
       "scene": "청석골 예배당 강습소, 먼동부터 밤까지",
-      "length": "1분 33초 (다섯 컷)",
+      "length": "2분 4초 (다섯 컷)",
       "status": "final",
       "statusNote": "",
-      "video": "videos/interlude2-sangroksu-v4.mp4",
+      "video": "videos/ch2-sangroksu-v5.mp4",
       "poster": "images/interlude2-sangroksu-poster.jpg",
       "summary": "영신의 하루는 남의 아이들 것이었다. 먼동이 틀 때부터 곯아떨어질 때까지, 영신은 하루를 청석골 아이들이 글을 배우는 데 내주었다.",
       "source": "심훈, 『상록수』(『동아일보』, 1935. 9. 10.~1936. 2. 15.), 한성도서주식회사, 1936. 원문: 위키문헌 수록본 제7장",
       "person": "채영신",
       "personAge": "20대",
       "still": "images/stills/sang.jpg",
-      "loop": "videos/loops/sang.mp4"
+      "loop": "videos/loops/sang.mp4",
+      "condition": "식민지 교육 통제"
     },
     {
       "id": "interlude3",
-      "order": "막간 3",
+      "order": "함께 읽을 작품",
       "era": "1930년대",
       "group": "1930s",
       "title": "백화점 옥상",
@@ -133,7 +139,7 @@
     },
     {
       "id": "ch2-maek",
-      "order": "제2장",
+      "order": "제3장",
       "era": "1940년대",
       "group": "1940s",
       "title": "아파트 사무실과 삼층의 빈방",
@@ -142,10 +148,10 @@
       "year": "1940~1941",
       "character": "최무경(24)",
       "scene": "1940년 경성, 야마도 아파트의 사무실과 삼층 방",
-      "length": "2분 8초 (여섯 컷)",
+      "length": "2분 12초 (여섯 컷)",
       "status": "final",
       "statusNote": "",
-      "video": "videos/ch2-maek-v1.mp4",
+      "video": "videos/ch3-maek-v2.mp4",
       "poster": "images/ch2-maek-poster.jpg",
       "summary": "스물네 살 무경은 갇혀 있는 약혼자에게 책과 밥을 들여보내려고 아파트 사무원이 된다. 풀려난 약혼자가 아버지를 따라 떠나자, 무경은 그를 위해 얻었던 방에 자기가 들어가 살며 방도 직업도 자기를 위해 갖기로 한다.",
       "source": "김남천, 「경영」(『문장』, 1940. 10.), 「맥」(『춘추』, 1941. 2.). 원문: 위키문헌 수록본",
@@ -155,14 +161,20 @@
         {
           "n": 24,
           "who": "무경"
+        },
+        {
+          "n": 25,
+          "who": "무경",
+          "year": 1941
         }
       ],
       "still": "images/stills/maek.jpg",
-      "loop": "videos/loops/maek.mp4"
+      "loop": "videos/loops/maek.mp4",
+      "condition": "사상 통제"
     },
     {
       "id": "interlude4",
-      "order": "막간 4",
+      "order": "함께 읽을 작품",
       "era": "1950~60년대",
       "group": "1950s",
       "title": "부산의 빈 화차",
@@ -187,7 +199,7 @@
     },
     {
       "id": "interlude5",
-      "order": "막간 5",
+      "order": "함께 읽을 작품",
       "era": "1950~60년대",
       "group": "1950s",
       "title": "댄스홀",
@@ -206,7 +218,7 @@
     },
     {
       "id": "interlude6",
-      "order": "막간 6",
+      "order": "함께 읽을 작품",
       "era": "1950~60년대",
       "group": "1950s",
       "title": "서울의 선술집",
@@ -231,7 +243,7 @@
     },
     {
       "id": "ch3-sampo",
-      "order": "제3장",
+      "order": "제4장",
       "era": "1970년대",
       "group": "1970s",
       "title": "눈길에서 감천역 대합실까지",
@@ -240,9 +252,9 @@
       "year": "1973",
       "character": "백화(22)와 영달",
       "scene": "1970년대 겨울 낮부터 밤, 눈길과 빈집과 시골 감천역",
-      "length": "2분 4초 (일곱 컷)",
+      "length": "2분 9초 (일곱 컷)",
       "status": "final",
-      "video": "videos/ch3-sampo-v2.mp4",
+      "video": "videos/ch4-sampo-v3.mp4",
       "poster": "images/ch3-sampo-poster.jpg",
       "summary": "스물두 살 백화는 일하던 술집에서 달아나 고향으로 간다. 떠돌이 영달은 백화를 잡아 오면 만 원을 준다는 말을 듣고도 잡지 않고, 발을 다친 백화를 업어 역까지 함께 간다. 함께 가자는 말에는 대답하지 못한 채 차표와 빵을 사 주고, 백화는 본명 이점례를 알려 준 뒤 기차에 오른다.",
       "source": "황석영, 「삼포 가는 길」(『신동아』, 1973. 9.), 『황석영 중단편전집 2: 객지』, 창비, 2000",
@@ -256,11 +268,12 @@
         }
       ],
       "still": "images/stills/sampo.jpg",
-      "loop": "videos/loops/sampo.mp4"
+      "loop": "videos/loops/sampo.mp4",
+      "condition": "산업화와 개발"
     },
     {
       "id": "interlude7",
-      "order": "막간 7",
+      "order": "함께 읽을 작품",
       "era": "1980~90년대",
       "group": "1980s",
       "title": "동네 슈퍼 앞",
@@ -285,7 +298,7 @@
     },
     {
       "id": "interlude8",
-      "order": "막간 8",
+      "order": "함께 읽을 작품",
       "era": "1980~90년대",
       "group": "1980s",
       "title": "서울 자취방",
@@ -314,7 +327,7 @@
     },
     {
       "id": "interlude9",
-      "order": "막간 9",
+      "order": "함께 읽을 작품",
       "era": "1980~90년대",
       "group": "1980s",
       "title": "가족의 집",
@@ -339,30 +352,37 @@
     },
     {
       "id": "ch4-quizshow",
-      "order": "제4장",
+      "order": "제5장",
       "era": "2000년대",
       "group": "2000s",
       "title": "창문 없는 고시원에서 헌책방까지",
       "author": "김영하",
       "work": "『퀴즈쇼』",
       "year": "2007",
-      "character": "이민수(1980년생)",
+      "character": "이민수(27)",
       "scene": "2007년, 창문 없는 고시원과 면접장, 편의점, 퀴즈로 돈을 거는 회사, 헌책방",
-      "length": "2분 3초 (일곱 컷)",
+      "length": "2분 6초 (일곱 컷)",
       "status": "final",
-      "video": "videos/ch4-quizshow-v2.mp4",
+      "video": "videos/ch5-quizshow-v3.mp4",
       "poster": "images/ch4-quizshow-poster.jpg",
       "summary": "1980년생 민수는 외할머니가 남긴 빚 때문에 창문도 없는 고시원에 산다. 면접에서는 뒤를 봐줄 사람이 없다는 이유로 떨어진다. 퀴즈만 잘 풀면 된다던 회사도 바깥 사회와 다르지 않았고, 그는 할머니의 책을 팔았던 헌책방에서 다시 시작한다.",
       "source": "김영하, 『퀴즈쇼』, 문학동네, 2007",
       "person": "이민수",
-      "personAge": "1980년생",
+      "personAge": "27",
       "statusNote": "",
       "still": "images/stills/quiz.jpg",
-      "loop": "videos/loops/quiz.mp4"
+      "loop": "videos/loops/quiz.mp4",
+      "ages": [
+        {
+          "n": 27,
+          "who": "민수"
+        }
+      ],
+      "condition": "불안정 노동"
     },
     {
       "id": "interlude10",
-      "order": "막간 10",
+      "order": "함께 읽을 작품",
       "era": "2010년대",
       "group": "2010s",
       "title": "프랑스 수도원",
@@ -381,7 +401,7 @@
     },
     {
       "id": "interlude11",
-      "order": "막간 11",
+      "order": "함께 읽을 작품",
       "era": "2010년대",
       "group": "2010s",
       "title": "호주",
@@ -400,7 +420,7 @@
     },
     {
       "id": "interlude12",
-      "order": "막간 12",
+      "order": "함께 읽을 작품",
       "era": "2010년대",
       "group": "2010s",
       "title": "영문과 강의실",
@@ -425,7 +445,7 @@
     },
     {
       "id": "ch5-winter",
-      "order": "제5장",
+      "order": "제6장",
       "era": "2020년대",
       "group": "2020s",
       "title": "대리운전 길과 아버지의 방",
@@ -434,9 +454,9 @@
       "year": "2023",
       "character": "준성(26)",
       "scene": "2020년대 겨울, 대리운전 길과 아버지의 방, 옆집 부엌, 눈 오는 고속도로",
-      "length": "2분 3초 (일곱 컷)",
+      "length": "1분 58초 (일곱 컷)",
       "status": "final",
-      "video": "videos/ch5-winter-v2.mp4",
+      "video": "videos/ch6-winter-v3.mp4",
       "poster": "images/ch5-winter-poster.jpg",
       "summary": "스물여섯 살 준성은 고등학교 때부터 아픈 아버지를 돌보며 밤에는 대리운전을 한다. 손님의 차를 긁어 큰 수리비를 떠안고, 뜻밖의 사고로 아버지를 잃는다. 말 못 할 사정을 안은 옆집 명주가 문을 열어 주고, 두 사람은 눈 오는 길을 함께 떠난다.",
       "source": "문미순, 『우리가 겨울을 지나온 방식』, 나무옆의자, 2023",
@@ -450,18 +470,19 @@
         }
       ],
       "still": "images/stills/winter.jpg",
-      "loop": "videos/loops/winter.mp4"
+      "loop": "videos/loops/winter.mp4",
+      "condition": "가족 돌봄"
     },
     {
       "id": "participant",
       "order": "오늘의 하루들",
       "era": "오늘",
       "group": "today",
-      "title": "열여덟 번째 등장인물",
+      "title": "일곱 번째 하루",
       "author": "",
       "work": "관람객의 하루",
       "year": "",
-      "character": "관람객(열여덟 번째부터)",
+      "character": "관람객",
       "scene": "관람객이 입력한 실제 시각과 장소",
       "length": "약 30초",
       "status": "planned",

@@ -1,4 +1,4 @@
-// 상영관(전시장 TV): 여섯 사람의 하루 -> 참여 안내 -> 관람객의 하루들을 되풀이해 튼다
+// 상영관(전시장 TV): 여는 화면 -> 여섯 사람의 하루(사이에 참여 안내) -> 전시정리와 결말 -> 관람객의 하루들을 되풀이해 튼다
 // 새로 등록된 관람객 영상은 지금 나오는 영상이 끝나면 바로 한 번 먼저 튼다
 const joinURL = (code = entryCode()) => { const u = new URL("today.html", location.href); u.search = code ? `?code=${encodeURIComponent(code)}` : ""; u.hash = ""; return u.href; };
 function qrSVG(text) {
@@ -26,10 +26,11 @@ function qrSVG(text) {
       queue = queue.filter(keep); fresh = fresh.filter(keep);
     } catch (e) { /* 서버가 쉬는 중이면 전시 영상만 튼다 */ }
   }
-  const lap = () => [...films.flatMap((w, i) => [{ film: w }, ...(i % 2 ? [{ invite: true }] : [])]), ...visitors.slice(0, LOOP).reverse().map((x) => ({ visitor: x }))];
+  const ends = data.exhibition, part = (url) => (url ? [{ clip: mediaURL(url) }] : []);      // 여는 화면과 닫는 화면 (닫는 화면 끝에 QR이 있다)
+  const lap = () => [...part(ends.openVideo), ...films.flatMap((w, i) => [{ film: w }, ...(i % 2 && i < films.length - 1 ? [{ invite: true }] : [])]), ...part(ends.closeVideo), ...visitors.slice(0, LOOP).reverse().map((x) => ({ visitor: x }))];
   // 영상은 한 번만 내려받아 저장해 두고 다시 돌 때는 저장본을 튼다 (전송량 절약, 전시장 인터넷이 느려도 끊기지 않게)
   const KEEP_AS = "exhibit-clips-v2", blobs = new Map();
-  const urlOf = (it) => (!it || it.invite ? null : it.visitor ? it.visitor.video_url : mediaURL(it.film.video));
+  const urlOf = (it) => (!it || it.invite ? null : it.clip ? it.clip : it.visitor ? it.visitor.video_url : mediaURL(it.film.video));
   function local(url) {
     if (!blobs.has(url)) blobs.set(url, (async () => {
       try {
@@ -42,7 +43,7 @@ function qrSVG(text) {
     return blobs.get(url);
   }
   async function tidy() {                        // 더 틀지 않는 영상, 지웠거나 공개를 끈 영상의 저장본을 버린다
-    const need = new Set([...films.map((w) => ({ film: w })), ...queue, ...fresh].map(urlOf).filter(Boolean));
+    const need = new Set([...part(ends.openVideo), ...part(ends.closeVideo), ...films.map((w) => ({ film: w })), ...queue, ...fresh].map(urlOf).filter(Boolean));
     for (const [u, p] of [...blobs]) if (!need.has(u)) { blobs.delete(u); p.then((x) => x.startsWith("blob:") && URL.revokeObjectURL(x)); }
     try {
       const c = await caches.open(KEEP_AS), full = new Set([...need].map((u) => new URL(u, location.href).href));
@@ -52,8 +53,8 @@ function qrSVG(text) {
   }
   function invite() {
     v.pause(); v.removeAttribute("src"); v.load();
-    between.innerHTML = `<div><h2>그렇다면 나의 하루는?</h2><p>휴대폰 카메라로 QR을 찍으면 다른 사람의 하루를 보고, 나의 하루도 기록할 수 있습니다.</p>
-      <p class="count">${visitors.length ? `지금까지 ${visitors.length}명이 하루를 남겼습니다.` : "첫 번째 하루를 기다리고 있습니다."}</p></div>${qrSVG(joinURL())}`;
+    between.innerHTML = `<div><h2>그렇다면 나의 하루는?</h2><p>${API_BASE ? "휴대폰 카메라로 QR을 찍으면 다른 사람의 하루를 보고, 나의 하루도 기록할 수 있습니다." : "휴대폰 카메라로 QR을 찍어 나의 하루를 적으면, 가장 가까운 소설 속 하루를 원문 카드로 드립니다."}</p>
+      ${visitors.length ? `<p class="count">지금까지 ${visitors.length}명이 하루를 남겼습니다.</p>` : ""}</div>${qrSVG(joinURL())}`;
     between.hidden = false; stage.hidden = true;
   }
   async function next() {
@@ -88,7 +89,8 @@ function qrSVG(text) {
     document.documentElement.requestFullscreen?.().catch(() => {});
     awake();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
-    if (films[0]) await local(urlOf({ film: films[0] }));
+    const head = lap()[0];
+    if (head) await local(urlOf(head));
     $("overlay").hidden = true;
     document.body.classList.add("on");
     queue = lap(); next();
@@ -100,8 +102,8 @@ function qrSVG(text) {
   $("fs").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
   $("skip").onclick = next;
   const names = () => { $("list").textContent = `${films.map((w) => `${firstYear(w)} ${w.person}`).join(", ")}${visitors.length ? `, 그리고 관람객 ${Math.min(LOOP, visitors.length)}명의 하루` : ""}`; };
-  names(); $("start").hidden = false;
-  if (films[0]) local(urlOf({ film: films[0] }));
+  names(); $("start").hidden = false; $("help-days").hidden = !API_BASE;
+  if (films[0]) local(urlOf(lap()[0]));
   await sync(true);
   names();
 })();

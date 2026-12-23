@@ -4,26 +4,31 @@
 // 있던 곳, 마음에 걸린 일, 손에 든 것을 묶음으로 나누는 낱말 목록
 // sim: 질문에 답해 적었을 때의 닮은 점, told: 직접 적은 글에서 찾았을 때의 닮은 점, not: 낱말이 겹쳐 잘못 걸리는 말, soft: 직접 적은 글에서는 보지 않는 말
 const PLACE = {
-  이동: { sim: "어딘가로 가는 중", told: "오가는 길의 이야기", kw: ["버스", "지하철", "전철", "기차", "열차", "택시", "정류장", "전차", "KTX", "ktx", "통학", "출근", "퇴근", "차 안", "차안", "환승", "막차", "첫차"], not: ["버스킹"] },
+  이동: { sim: "어딘가로 가는 중", told: "오가는 길의 이야기", kw: ["버스", "지하철", "전철", "기차", "열차", "택시", "정류장", "전차", "KTX", "ktx", "통학", "출근길", "퇴근길", "차 안", "차안", "환승", "막차", "첫차", "운전", "대리기사", "배달", "트럭"], not: ["버스킹", "운전면허"] },
   길: { sim: "길 위에서", told: "길 위의 이야기", kw: ["거리", "산책", "천변", "한강", "공원", "골목", "횡단보도", "걷", "걸었", "걸어"], end: ["길"], not: ["걱정거리", "먹을거리", "먹거리", "볼거리", "일거리", "할 거리", "이야깃거리", "고민거리", "손길", "눈길", "발길", "걷어", "걸어 두", "걸어 놓", "전화를 걸", "말을 걸"] },
   역: { sim: "사람 많은 역에서", told: "역에서의 이야기", kw: ["터미널", "공항", "대합실", "플랫폼", "승강장"], end: ["역"], not: ["지역", "구역", "영역", "무역", "역할", "번역", "전역", "내역", "주역", "통역"] },
   카페: { sim: "카페에 앉아", told: "카페나 가게에 앉은 이야기", kw: ["카페", "커피숍", "스타벅스", "다방", "술집", "호프", "펍", "식당", "포차"], not: ["카페인"] },
-  일터: { sim: "일하는 자리에서", told: "일하는 이야기", kw: ["약국", "가게", "매장", "편의점", "회사", "사무실", "알바", "아르바이트", "카운터", "공장", "병원", "상점", "근무", "일터", "직장", "출근"], not: ["가게 되", "가게 됐", "가게 돼", "가게 된", "가게 해", "가게 하"] },
+  일터: { sim: "일하는 자리에서", told: "일하는 이야기", kw: ["약국", "가게", "매장", "편의점", "회사", "사무실", "알바", "아르바이트", "카운터", "공장", "상점", "근무", "일터", "직장", "출근"], not: ["가게 되", "가게 됐", "가게 돼", "가게 된", "가게 해", "가게 하"] },
   학교: { sim: "배우고 가르치는 자리에서", told: "배우고 가르치는 이야기", kw: ["학교", "강의실", "교실", "도서관", "학원", "캠퍼스", "과외", "스터디", "열람실", "대학", "수업"] },
   집: { sim: "집에서", told: "집과 방의 이야기", kw: ["자취", "기숙사", "고시원", "원룸", "부엌", "거실", "본가", "침대", "하숙"], end: ["집", "방"],
-    not: ["가방", "지방", "책방", "노래방", "PC방", "피시방", "찜질방", "다방", "맛집", "술집", "찻집", "빵집", "국밥집", "고깃집", "횟집", "분식집", "옆집", "금방", "한방", "사방", "해방", "개방", "모방", "예방", "전방", "후방", "상대방", "서방", "남방", "난방", "냉방", "모집", "편집", "수집", "고집", "밀집", "문집", "시집", "트집"] },
+    not: ["가방", "물집", "지방", "책방", "노래방", "PC방", "피시방", "찜질방", "다방", "맛집", "술집", "찻집", "빵집", "국밥집", "고깃집", "횟집", "분식집", "옆집", "금방", "한방", "사방", "해방", "개방", "모방", "예방", "전방", "후방", "상대방", "서방", "남방", "난방", "냉방", "모집", "편집", "수집", "고집", "밀집", "문집", "시집", "트집", "단톡방", "톡방", "채팅방"] },
   교회: { sim: "기도하는 자리에서", told: "기도하는 이야기", kw: ["교회", "성당", "예배", "법당", "기도하", "기도를", "기도회", "기도실", "기도원"] },
 };
 const WORRY = {
+  돌봄: { sim: "누군가를 돌보는 일", told: "돌보는 이야기", kw: ["간병", "간호", "입원", "요양", "응급실", "수술", "편찮", "아프신", "아프셔", "아프시", "병실", "병원", "치매", "재활", "돌보", "돌봄"], not: ["수술실 드라마"] },
+  면접: { sim: "면접", told: "면접 이야기", kw: ["면접", "자소서", "자기소개서", "불합격", "탈락", "서류에서"] },
+  취업: { sim: "취업 걱정", told: "취업 이야기", kw: ["취업", "취준", "백수", "무직", "공채", "구직", "일자리", "채용", "이력서", "서류 전형", "놀고 있", "불합격"], re: /(서류|지원서|원서|입사 ?지원)[^.!?\n]{0,16}(넣|냈|떨어|탈락|광탈|붙|합격)/ },
+  고향: { sim: "집으로 가고 싶은 마음", told: "고향 이야기", kw: ["고향", "본가", "명절", "추석", "설날", "귀성", "집에 내려", "집이 멀", "시골", "기일", "성묘"] },
   가족: { sim: "가족 생각", kw: ["엄마", "어머니", "아빠", "아버지", "부모", "가족", "집안", "동생", "누나", "언니", "오빠", "할머니", "할아버지", "본가", "형이", "형한테", "형과", "우리 형"], not: ["집안일", "인형", "대형", "유형", "모형", "전형", "소형", "신형", "구형", "성형", "균형"] },
-  돈: { sim: "돈 걱정", told: "돈 이야기", kw: ["돈", "월세", "등록금", "생활비", "알바비", "용돈", "빚", "대출", "카드값", "통장", "월급", "장학금", "적금", "비싸", "가난", "이자", "관리비"], not: ["돈까스", "돈가스", "돈카츠", "돈코츠", "이자카야", "빚어", "빚은"] },
-  일: { sim: "일과 앞날 걱정", told: "일과 앞날 이야기", kw: ["취업", "진로", "직장", "일자리", "면접", "자소서", "자기소개서", "졸업", "인턴", "회사", "시험", "공채", "합격", "백수", "무직", "미래", "앞날", "퇴사", "이직", "구직"] },
-  외로움: { sim: "혼자라는 마음", kw: ["외로", "혼자", "쓸쓸", "고독", "친구", "연락", "보고 싶", "그리워", "그립"], soft: ["친구", "연락"] },
-  가르침: { sim: "누군가를 가르치는 일", kw: ["가르치", "가르쳤", "아이들", "학생들", "과외", "수업 준비", "발표", "조교", "멘토", "후배"], soft: ["발표", "후배", "아이들"] },
+  돈: { sim: "돈 걱정", told: "돈 이야기", kw: ["돈", "월세", "등록금", "생활비", "알바비", "용돈", "빚", "대출", "카드값", "통장", "월급", "장학금", "적금", "비싸", "가난", "이자", "관리비", "수리비", "잔액", "일당", "시급", "학자금", "벌금", "축의금", "부조", "전세", "보증금", "집주인", "카드 할부"], not: ["돈까스", "돈가스", "돈카츠", "돈코츠", "이자카야", "빚어", "빚은"] },
+  일: { sim: "일과 앞날 걱정", told: "일과 앞날 이야기", kw: ["취업", "진로", "직장", "일자리", "면접", "자소서", "자기소개서", "졸업", "인턴", "회사", "시험", "공채", "합격", "백수", "무직", "미래", "앞날", "내년", "퇴사", "이직", "구직", "팀장", "상사", "보고서", "배달", "대리운전", "알바", "아르바이트"] },
+  외로움: { sim: "혼자라는 마음", kw: ["외로", "혼자", "쓸쓸", "고독", "친구", "연락", "보고 싶", "그리워", "그립", "헤어진", "헤어졌", "이별"], soft: ["친구", "연락"] },
+  가르침: { sim: "누군가를 가르치는 일", kw: ["가르치", "가르쳤", "가르쳐", "가르칠", "가르친", "아이들", "학생들", "과외", "수업 준비", "발표", "조교", "멘토", "후배", "교생", "실습"], soft: ["발표", "후배", "아이들", "실습"] },
   글: { sim: "써야 할 글", told: "글 쓰는 이야기", kw: ["글", "원고", "과제", "리포트", "레포트", "논문", "소설", "기록", "일기", "마감", "창작"], not: ["글쎄", "글로벌", "이글", "댓글", "한글", "구글", "싱글", "정글", "글렀", "일기예보"] },
-  피곤: { sim: "지친 몸", kw: ["피곤", "지쳐", "지친", "졸려", "졸리", "졸음", "졸기", "졸았", "잠을", "잠이", "못 잤", "못잤", "힘들", "녹초", "아파", "야근", "밤새"], not: ["아파트"] },
+  피곤: { sim: "지친 몸", kw: ["피곤", "지쳐", "지친", "졸려", "졸리", "졸음", "졸기", "졸았", "잠을", "잠이", "못 잤", "못잤", "힘들", "녹초", "아파", "야근", "밤샘", "밤을 새", "밤을 샜", "밤새 뒤척"], not: ["아파트"] },
   배고픔: { sim: "끼니 걱정", told: "끼니 이야기", kw: ["배고", "끼니", "굶", "식비", "밥값", "밥을 못"] },
-  결정: { sim: "정해야 할 일", kw: ["결정", "선택", "고민", "포기", "정해야", "갈림길", "어떻게 해야"], told: "정해야 할 일 이야기" },
+  좋음: { sim: "기분 좋은 하루", told: "마음이 놓이는 이야기", kw: ["좋았", "좋은 날", "좋다", "행복", "웃었", "웃음이", "기뻤", "기쁘", "기뻐", "즐거", "설렜", "설레", "뿌듯", "다행", "괜찮다고", "맛있", "편안", "신났", "신이 났", "축하"], not: ["안 좋", "좋겠", "좋을 텐데", "좋았을", "좋았으면"], neg: /(좋|행복|즐겁|즐거|기쁘|편안|뿌듯|설레|맛있|웃)[가-힣]{0,2}(지|질|지는|지도|지가) ?(않|못|안)|(안|못) ?(행복|좋|즐거|기쁘|편안|웃)/g },
+  결정: { sim: "정해야 할 일", kw: ["결정", "선택", "포기", "정해야", "갈림길", "어떻게 해야", "뭘 해야", "뭐 해야", "어떻게 살", "막막"], told: "정해야 할 일 이야기" },
 };
 const ITEM = {
   책: { sim: "손에 든 읽을거리", told: "읽을거리", kw: ["잡지", "소설", "교재", "신문", "전공책", "책"], not: ["산책", "책상", "책임", "대책", "정책", "자책", "책방", "신문고"] },
@@ -31,12 +36,16 @@ const ITEM = {
   돈: { sim: "손에 쥔 돈", told: "지갑 속 이야기", kw: ["동전", "지갑", "카드", "현금", "영수증", "돈"], not: ["돈까스", "돈가스", "돈카츠", "돈코츠"] },
   밥: { sim: "밥 한 그릇", kw: ["밥", "도시락", "김밥", "컵라면", "숟가락", "그릇", "빵", "주먹밥"], not: ["밥값", "국밥집", "빵집", "빵빵"] },
 };
+// 얼마나 닮았는지: 글에 나온 일을 시각보다 크게 친다
+const PET = /강아지|고양이|반려|댕댕|냥이/;                       // 짐승의 병원 이야기는 간병으로 읽지 않는다
+const POINT = { 돌봄: 8, 면접: 8, 취업: 6, 고향: 7, 글: 5, 좋음: 5, 가르침: 4, 배고픔: 4, 외로움: 3.5, 돈: 3.5, 일: 3, 결정: 2.5, 피곤: 2.5, 가족: 2.5 };
 const NUM = ["열두", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한"];
 const nearPart = (a, b) => { const d = Math.abs(PARTS.indexOf(a) - PARTS.indexOf(b)); return d === 1 || d === PARTS.length - 1; };
 const stripJosa = (t) => t.replace(/(에서는|에서도|에서|으로|에는|에도|에|로|은|는|이|가|을|를|의|안|앞|근처|쪽)$/, "");
 function hits(text, cat, free) {
   if (!text) return false;
-  const t = (cat.not || []).reduce((x, n) => x.split(n).join(" "), text);          // 겹치는 낱말을 먼저 지우고 찾는다
+  const t = (cat.not || []).reduce((x, n) => x.split(n).join(" "), cat.neg ? text.replace(cat.neg, " ") : text);          // 겹치는 낱말과 아니라는 말을 먼저 지우고 찾는다
+  if (cat.re && cat.re.test(t)) return true;
   if (cat.kw.some((k) => t.includes(k) && !(free && (cat.soft || []).includes(k)))) return true;
   if (!cat.end) return false;
   return t.split(/[\s,.!?~()…]+/).filter(Boolean).some((tok) => { const base = stripJosa(tok); return cat.end.some((e) => base === e || (base.endsWith(e) && base.length <= 6)); });
@@ -49,37 +58,79 @@ function scrubStory(t) {
   const ls = String(t || "").split(/\n+/).map(scrub).filter(Boolean);
   return [...ls.slice(0, 5), ...(ls.length > 5 ? [ls.slice(5).join(" ")] : [])].join("\n").slice(0, STORY_MAX);
 }
+const partKo = (r) => (!r.time && PARTS.includes(r.part) ? r.part : "");                 // 시각 없이 밤, 저녁, 아침까지만 적은 하루
 const headline = (r) => r.place || (r.story ? r.story.replace(/\n/g, " ").slice(0, 16) + (r.story.length > 16 ? "…" : "") : "");
 // 글에 나온 때와 곳을 미리 골라 둔다. 먼저 나온 말을 따른다
 const firstIn = (text, table) => table.map(([re, v]) => [text.search(re), v]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]).map(([, v]) => v)[0] || "";
-const guessPart = (t) => firstIn(t, [[/심야|자정|한밤/, "심야"], [/새벽/, "새벽"], [/아침|출근길|등굣길/, "아침"], [/점심|정오|한낮|대낮/, "낮"], [/오후/, "오후"], [/저녁|퇴근길/, "저녁"], [/(^|\s)(어젯)?밤|막차/, "밤"]]);
+const PART_WORDS = [[/심야|자정|한밤/, "심야"], [/새벽/, "새벽"], [/아침|출근길|등굣길/, "아침"], [/점심|정오|한낮|대낮/, "낮"], [/오후/, "오후"], [/저녁|퇴근/, "저녁"], [/(^|\s)(어젯)?밤|막차|야간/, "밤"]];
+const partsIn = (t) => PART_WORDS.map(([re, v]) => [t.search(re), v]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+// 글에 적힌 시각을 읽는다: 밤 11시, 오후 3시 반, 새벽 두 시 -> ["23:00"]
+const HOURS = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 열한: 11, 열두: 12 };
+const CLOCK = /(심야|자정|새벽|아침|오전|낮|점심|오후|저녁|밤)\s*(\d{1,2}|열한|열두|열|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\s*시(?!간)(?:\s*(\d{1,2})\s*분|\s*(반))?/g;
+function clocksIn(t) {
+  const out = [];
+  for (const m of t.matchAll(CLOCK)) {
+    let h = HOURS[m[2]] || Number(m[2]);
+    if (!(h >= 0 && h <= 24)) continue;
+    if (h < 12 && (/오후|저녁/.test(m[1]) || (/낮|점심/.test(m[1]) && h < 7) || (/밤/.test(m[1]) && h > 5))) h += 12;
+    if (h === 12 && /심야|자정|새벽|밤|오전/.test(m[1])) h = 0;
+    const v = `${String(h % 24).padStart(2, "0")}:${m[4] ? "30" : String(Math.min(59, Number(m[3] || 0))).padStart(2, "0")}`;
+    if (!out.includes(v)) out.push(v);
+  }
+  return out;
+}
+// 글에서 읽은 때: 시각이 하나면 그 시각, 때를 이르는 말이 하나면 그 때, 여럿이면 하루 전체의 이야기
+function whenIn(t) {
+  const said = clocksIn(t), parts = partsIn(said.length ? t.replace(CLOCK, " ") : t), base = said.length ? partOf(hm(said[0])[0]) : parts[0];
+  const whole = /하루 ?종일|온종일|(^|\s)종일/.test(t) || said.length > 1 || (said.length ? parts.some((p) => p !== base && !nearPart(p, base)) : parts.length > 1);
+  return { whole, time: said[0] || "", part: parts[0] || "" };
+}
 const guessPlace = (t) => firstIn(t, [[/도서관|열람실/, "도서관"], [/강의실|교실/, "강의실"], [/카페(?!인)/, "카페"], [/지하철|전철/, "지하철 안"], [/정류장/, "버스 정류장"], [/버스(?!킹| ?정류장)/, "버스 안"], [/자취방|원룸|고시원/, "자취방"], [/기숙사/, "기숙사"], [/편의점/, "편의점"], [/회사|사무실/, "회사"], [/골목/, "집 앞 골목"], [/한강/, "한강"], [/학교|캠퍼스/, "학교"], [/식당/, "식당"], [/부엌/, "부엌"], [/침대/, "내 방"]]);
 const hashStr = (s) => [...s].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 0);
 
+// 죽고 싶다는 말이 든 글: 카드보다 도움받을 곳을 먼저 보여 준다
+const needsCare = (r) => /죽고 ?싶|죽어 ?버리고 ?싶|죽었으면 ?좋겠|자살(?!골)|자해(?! ?공갈)|사라지고 ?싶|사라져 ?버리고 ?싶|없어지고 ?싶|없어졌으면 ?좋겠|살기 ?싫|그만 ?살고 ?싶|살고 ?싶지 ?않|살 ?이유가 ?없|목숨을? ?끊|생을 ?마감|(모든 ?걸|모든 ?것을|인생을?|삶을?|생을) ?끝내고 ?싶/.test(`${r.story || ""} ${r.worry || ""} ${r.doing || ""}`);
+const careHTML = `<p class="care">많이 힘든 하루였다면 혼자 견디지 않아도 됩니다. 자살예방 상담전화 <a href="tel:109">109</a>는 24시간 받습니다.</p>`;
+// 카드에 덧붙이는 한 줄: 나이가 같거나 가장 가까운 사람. [이름표, 사람]
+function ageLine(age, works, line) {
+  if (!(age >= 20 && age <= 29) || line.age === age) return null;
+  const film = works.filter((w) => w.loop).flatMap((w) => (w.ages || []).map((a) => ({ ...a, year: a.year || firstYear(w) }))), d = Math.min(...film.map((a) => Math.abs(a.n - age))), near = film.filter((a) => Math.abs(a.n - age) === d);
+  return [d ? "가까운 나이" : "같은 나이", near.map((a) => `${a.year}년 ${a.who}, ${ageName(a.n)}`).join(" / ")];
+}
+
 function matchDay(rec, lines) {
-  const hour = hm(rec.time)[0], part = partOf(hour);
+  const hour = rec.time ? hm(rec.time)[0] : -1, part = rec.time ? partOf(hour) : partKo(rec);      // 하루 전체의 이야기에는 때가 없다
   const free = rec.story || "", name = (cat) => (free && cat.told) || cat.sim;
-  const places = pick(PLACE, free || rec.place, !!free), worries = pick(WORRY, free || `${rec.worry} ${rec.place} ${rec.doing || ""}`, !!free), items = pick(ITEM, free || rec.hold, !!free);
+  const places = pick(PLACE, free || rec.place, !!free), items = pick(ITEM, free || rec.hold, !!free);
+  const worries = pick(WORRY, free || `${rec.worry} ${rec.place} ${rec.doing || ""}`, !!free).filter((c) => !["돌봄", "피곤"].includes(c) || !PET.test(free));
+  // 붙었다는 소식에는 거절하는 면접관의 말을 붙이지 않는다
+  if (/(^|[^불])합격(했|이다|이라|을 했|됐|되었|이었| 통보| 문자| 전화| 연락| 소식)|(면접|시험|회사|공채|서류)[^.!?\n]{0,12}붙었|출근하라|뽑혔|채용(됐|되었)/.test(free)) { ["면접", "취업"].forEach((c) => { const i = worries.indexOf(c); if (i >= 0) worries.splice(i, 1); }); if (!worries.includes("좋음")) worries.push("좋음"); }
+  if (needsCare(rec)) return { line: lines.find((l) => l.care) || lines[0], why: [] };                 // 힘든 글에는 무거운 장면도, 닮은 점도 붙이지 않는다
   const scored = lines.map((l) => {
     let s = 0;
     const why = [];
-    if (l.time === part) {
-      s += 4;
-      if (l.hour === hour) { s += 1; why.push(`같은 ${part} ${NUM[hour % 12]} 시`); } else why.push(`같은 ${part === "낮" ? "한낮" : part}`);
-    } else if (nearPart(l.time, part)) { s += 1.5; why.push("비슷한 시간대"); }
+    l.worry.filter((c) => worries.includes(c)).sort((a, b) => POINT[b] - POINT[a]).slice(0, 2).forEach((w, i) => { s += i ? POINT[w] / 2 : POINT[w]; why.push(name(WORRY[w])); });
     const p = l.place.find((c) => places.includes(c));
-    if (p) { s += 2; why.push(name(PLACE[p])); }
-    const w = l.worry.find((c) => worries.includes(c));
-    if (w) { s += 2; why.push(name(WORRY[w])); }
+    if (p && !why.length && l.plain) s += 1;                                            // 자리만 닮았으면 앞뒤 없이 읽히는 장면부터
+    if (p) { s += p === "교회" ? 5.5 : p === "학교" ? 1.5 : 2; why.push(name(PLACE[p])); }
+    if (free && l.where.split(/[\s,]+/).some((x) => x.length > 1 && free.includes(x))) s += 1.5;          // 편의점, 카페처럼 자리 이름이 글에 그대로 나올 때
+    const w = Object.keys(l.words || {}).find((x) => (free || `${rec.place} ${rec.doing || ""} ${rec.worry}`).includes(x));              // 편의점, 고시원, 수리비처럼 그 사람의 하루에 나오는 말
+    if (w) { s += l.words[w]; if (!why.length) why.push(`${w} 이야기`); }
     const it = l.item.find((c) => items.includes(c));
     if (it) { s += 1.5; why.push(name(ITEM[it])); }
+    if (part && l.time === part) {
+      s += 1.5;
+      if (l.hour === hour) { s += 0.5; why.push(`같은 ${part} ${NUM[hour % 12]} 시`); } else why.push(`같은 ${part === "낮" ? "한낮" : part}`);
+    } else if (part && l.time && nearPart(l.time, part)) { s += 0.5; if (!why.length) why.push("비슷한 시간대"); }
     if (rec.age && l.age && rec.age === l.age) { s += 1.5; why.push(`같은 ${l.ageText}`); }
-    else if (rec.age >= 20 && rec.age <= 29 && !l.age) { s += 0.5; why.push("같은 20대"); }
-    return { l, s, why };
+    else if (rec.age >= 20 && rec.age <= 29 && !l.age) { s += 0.25; why.push("같은 20대"); }
+    return { l, s, why, hit: l.worry.some((c) => worries.includes(c)) || !!p || !!it || !!w };
   });
-  const best = Math.max(...scored.map((x) => x.s)), top = scored.filter((x) => x.s === best);
-  const chosen = top[hashStr(`${rec.date}|${rec.time}|${free}${rec.place}|${rec.doing || ""}|${rec.hold}|${rec.worry}`) % top.length];
-  return { line: chosen.l, why: chosen.why.length ? chosen.why : ["오늘과 가장 가까운 시간대"] };
+  const pool = scored.some((x) => x.hit) ? scored.filter((x) => x.hit) : scored.filter((x) => x.l.plain);      // 닮은 일이 없으면 앞뒤 없이 읽히는 조용한 장면에서 고른다
+  if (!pool.some((x) => x.hit) && rec.age) pool.forEach((x) => { x.s += Math.max(0, 1 - Math.abs(x.l.age - rec.age) / 10); });      // 나이가 가까운 사람부터
+  const best = Math.max(...pool.map((x) => x.s)), top = pool.filter((x) => x.s === best);
+  const chosen = top[hashStr(`${free}${rec.place}|${rec.doing || ""}|${rec.hold}|${rec.worry}`) % top.length];
+  return { line: chosen.l, why: chosen.why.length ? chosen.why.slice(0, 4) : rec.age && (rec.age < 20 || rec.age > 29) ? [] : ["같은 20대의 하루"] };
 }
 
 /* ---------------- 원고지 ---------------- */
@@ -90,7 +141,7 @@ function dayParts(r, asking) {
   const P = [], fix = (t) => P.push({ t }), mine = (t, key) => P.push({ t, mine: true, key }), gap = (key, n) => P.push({ gap: n, key });
   const slot = (key, value, n) => (value ? mine(value, key) : gap(key, n));
   if (r.age) { mine(ageSal(r.age), "age"); fix(", "); } else if (asking === "age") { gap("age", 3); fix(" 살, "); }
-  if (r.date && r.time) { mine(`${dateKo(r.date)} ${clockKo(r.time)}`, "when"); fix(". "); }
+  if (r.date) { mine(r.time ? `${dateKo(r.date)} ${clockKo(r.time)}` : `${dateKo(r.date)}${partKo(r) ? ` ${partKo(r)}` : ""}`, "when"); fix(". "); }
   if (r.how ? r.how === "free" : r.story) { if (P.length) fix("\n"); slot("story", r.story, 12); return P; }      // 직접 적은 글은 틀 없이 그대로 옮긴다
   if (r.place || asking === "place" || asking === "age") { fix("나는 "); slot("place", noE(r.place || ""), 5); fix("에 있었다. "); }
   if (r.doing || asking === "doing") {
@@ -202,6 +253,7 @@ function pollStatus(id, onChange) {                                     // 끝�
 
 /* ---------------- 종이 ---------------- */
 const TIMES = [["지금", null], ["새벽", "05:30"], ["아침", "08:30"], ["낮", "12:30"], ["오후", "16:00"], ["저녁", "19:00"], ["밤", "22:00"], ["심야", "01:00"]];
+const WHOLE = "날짜만";                                     // 글에 때가 없거나 여럿일 때: 카드에 시각을 적지 않는다
 const PLACES = ["도서관", "강의실", "카페", "지하철 안", "버스 정류장", "자취방", "편의점", "회사", "집 앞 골목", "전시장"];
 const DOINGS = [
   [/도서관|강의실|학교|열람실|스터디/, ["과제하기", "창밖 보기", "졸음 참기", "노트 정리하기", "전공책 넘기기", "휴대폰 보기"]],
@@ -216,14 +268,14 @@ const DOINGS = [
 const HOLDS = ["휴대폰", "커피", "책", "가방 끈", "우산", "빈손"];
 const LOOKS = [["여자", "남자"], ["짧은 머리", "단발머리", "긴 머리", "묶은 머리"], ["안경"], ["후드티", "코트", "패딩", "셔츠", "니트"], ["검은색", "흰색", "회색", "남색", "베이지색", "갈색"]];
 const SWATCH = { 검은색: "#1d1d1f", 흰색: "#ffffff", 회색: "#8f9296", 남색: "#26365c", 베이지색: "#d8c3a0", 갈색: "#6d4a32" };
-const STARTS = ["지금 나는", "창밖에는", "손에는", "오늘 가장 오래 한 일은", "자꾸 생각나는 건", "집에 가면"];      // 막힐 때 눌러서 이어 쓰는 첫마디
+const STARTS = ["지금 나는", "내가 있던 곳은", "손에 든 것은", "마음에 걸린 일은", "오늘 가장 오래 한 일은", "집에 가면"];      // 막힐 때 눌러서 이어 쓰는 첫마디. 소설 속 사람들을 적은 칸과 같은 말을 쓴다
 const WORRIES = ["이번 달 월세", "취업 준비", "과제 마감", "엄마 전화", "연락 없는 친구", "잠이 모자람"];
 
 function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   const d = new Date(), pad = (n) => String(n).padStart(2, "0"), iso = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   const today = iso(d) >= "2026-01-01" && iso(d) <= "2026-12-31" ? iso(d) : "2026-12-31";
   const nowTime = () => { const x = new Date(); return `${pad(x.getHours())}:${pad(x.getMinutes())}`; };
-  const fresh = () => ({ how: "free", story: "", chose: false, guessed: "", age: null, part: "지금", date: today, time: nowTime(), place: "", doing: "", hold: "", look: "", worry: "", publish: null, card: false });
+  const fresh = () => ({ how: "free", story: "", chose: false, tip: "", age: null, part: WHOLE, date: today, time: "", place: "", doing: "", hold: "", look: "", worry: "", cond: "", publish: null, card: false });
   let draft = { ...fresh(), ...store.get("draft", {}) };
   if (draft.part === "지금") { draft.date = today; draft.time = nowTime(); }
   if (!draft.age) draft.age = store.get("age", null);
@@ -244,7 +296,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       <p class="answer" id="age-answer" role="status">${draft.age ? esc(sameAge(draft.age, data.works).text) : ""}</p>
       <div class="other"><label for="f-age">20대가 아니라면</label><input class="field small" id="f-age" type="number" inputmode="numeric" min="10" max="99" value="${draft.age && (draft.age < 20 || draft.age > 29) ? draft.age : ""}" placeholder="나이"></div>`;
   const whenPick = () => `<div class="cells eight" role="group" aria-label="때">${TIMES.map(([t]) => `<button type="button" data-part="${t}" aria-pressed="${draft.part === t}">${t}</button>`).join("")}</div>
-      <div class="when-row"><input class="field" id="f-date" type="date" aria-label="날짜" min="2026-01-01" max="2026-12-31" value="${draft.date}"><input class="field" id="f-time" type="time" aria-label="시각" value="${draft.time}"></div>`;
+      <div class="when-row"><input class="field" id="f-date" type="date" aria-label="날짜" min="2026-01-01" max="2026-12-31" value="${draft.date}"><input class="field" id="f-time" type="time" aria-label="시각" value="${draft.time}"></div>
+      <div class="chips"><button type="button" class="chip" data-part="${WHOLE}" aria-pressed="${draft.part === WHOLE}">시각 없이 날짜만</button></div>`;
+  // 전시의 물음을 관람객에게도 돌려준다: 소설 속 사람의 조건과 나의 조건을 카드에 나란히 적는다
+  const condPick = () => `<h3>${esc(data.exhibition.condAsk || "그 하루를 만든 조건이 있었나요?")}</h3><p class="hint">${esc(data.exhibition.condHint || "")} 비워 두어도 됩니다.</p>${field("cond", "그 하루를 만든 조건", "예: 왕복 세 시간 통학", 60, "done")}`;
   const cardHint = () => `<p class="hint">${esc(used() ? "영상은 한 사람이 한 편씩 만들 수 있습니다. " : seatText(true))}가장 가까운 소설 속 하루를 찾아 원문 한 줄과 함께 카드로 드립니다. 적은 내용은 이 ${HERE}에만 남습니다.</p>`;
   const toFree = () => '<p class="swap"><button type="button" class="link" data-act="to-free">내 문장으로 직접 적기</button></p>';
 
@@ -254,12 +309,13 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       <p class="count" id="story-count">${countText()}</p>
       <h3>막히면 눌러서 이어 써 보세요</h3><div class="chips">${STARTS.map((t) => `<button type="button" class="chip" data-start="${esc(t)}">${esc(t)}</button>`).join("")}</div>
       <p class="swap"><button type="button" class="link" data-act="to-guide">쓰기 어려우면 질문에 답하며 적기</button></p>`,
-    when: () => `<h2>언제의 하루인가요?</h2>${draft.guessed ? `<p class="hint">글에 나온 말을 보고 ${esc(draft.guessed)}${josaRo(draft.guessed)} 골라 두었습니다. 다르면 바꿔 주세요.</p>` : ""}
+    when: () => `<h2>언제의 하루인가요?</h2>${needsCare(draft) ? careHTML : ""}${draft.tip ? `<p class="hint">${esc(draft.tip)}</p>` : ""}
       ${whenPick()}
       ${canVideo() ? `<h3>어디에 있었나요?</h3>${field("place", "있던 곳", "영상의 배경이 됩니다", 30)}` : ""}
-      <h3>몇 살인가요?</h3><p class="hint">소설 속에서 나이가 같은 사람을 찾아 드립니다. 비워 두어도 됩니다.</p>${agePick()}
+      <h3>몇 살인가요?</h3><p class="hint">소설 속에서 나이가 같은 사람을 찾아 드립니다. 옛 작품의 나이는 세는나이일 수 있습니다. 비워 두어도 됩니다.</p>${agePick()}
+      ${condPick()}
       ${last() ? `<div class="end">${cardHint()}</div>` : ""}`,
-    age: () => `<h2>몇 살인가요?</h2><p class="hint">소설 속에서 나이가 같은 사람을 찾아 드립니다.</p>
+    age: () => `<h2>몇 살인가요?</h2><p class="hint">소설 속에서 나이가 같은 사람을 찾아 드립니다. 옛 작품의 나이는 세는나이일 수 있습니다.</p>
       ${agePick()}${toFree()}`,
     place: () => `<h2>어느 때, 어디에 있었나요?</h2><p class="hint">오늘이 아니어도 됩니다. 기억나는 한 장면이면 됩니다.</p>
       ${whenPick()}
@@ -272,15 +328,15 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
       ${[["사람", [...LOOKS[0], ...LOOKS[2]]], ["머리", LOOKS[1]], ["옷", LOOKS[3]], ["옷 색", LOOKS[4]]].map(([name, row]) => `<div class="pick" role="group" aria-label="${name}"><span>${name}</span><div class="chips">${row.map((t) =>
         `<button type="button" class="chip${SWATCH[t] ? " dye" : ""}" data-look="${t}" aria-pressed="${lookSet().has(t)}"${SWATCH[t] ? ` aria-label="${t}" title="${t}" style="--dye:${SWATCH[t]}"` : ""}>${SWATCH[t] ? "" : t.replace(/ ?머리$/, "")}</button>`).join("")}</div></div>`).join("")}
       <p><button type="button" class="link" data-act="card-only">영상 없이 원문 카드만 받을게요</button></p>`,
-    worry: () => `<h2>마음에 걸린 일이 있었나요?</h2><p class="hint">다른 관람객에게는 보이지 않습니다. 적지 않아도 됩니다.</p>
-      ${field("worry", "마음에 걸린 일", "마음에 걸린 일", 80, "done")}${chips(WORRIES, (t) => draft.worry === t, "worry")}`,
+    worry: () => `<h2>마음에 걸린 일이 있었나요?</h2><p class="hint">${API_BASE ? "다른 관람객에게는 보이지 않습니다." : `이 ${HERE}에만 남습니다.`} 적지 않아도 됩니다.</p>
+      ${field("worry", "마음에 걸린 일", "마음에 걸린 일", 80, "done")}${chips(WORRIES, (t) => draft.worry === t, "worry")}${condPick()}`,
     done: () => `<h2>${wantsVideo() ? "이 하루로 영상을 만들까요?" : "이 하루로 카드를 만들까요?"}</h2>
       ${wantsVideo() ? `<fieldset class="publish"><legend>완성된 영상을 어디에 둘까요?</legend>
         <label><input type="radio" name="publish" value="yes"${draft.publish === true ? " checked" : ""}><span><b>오늘의 하루들에 걸기</b>${free() ? "영상과 시각, 있던 곳, 적은 글이" : "영상과 시각, 있던 곳, 하던 일, 손에 든 것이"} 이 사이트와 전시장 화면에 나옵니다.</span></label>
         <label><input type="radio" name="publish" value="no"${draft.publish === false ? " checked" : ""}><span><b>나만 보기</b>영상 주소를 아는 사람만 볼 수 있습니다.</span></label></fieldset>
         ${SEATS && !SEATS.live ? '<p class="hint">지금은 시험 운영 중이라 내 하루 대신 시험 영상이 나옵니다.</p>' : ""}
         <details class="p-more"><summary>적은 내용을 이렇게 씁니다</summary>
-          <p>이름, 연락처, 사진은 받지 않습니다. 나이는 이 ${HERE} 안에서만 씁니다.</p>
+          <p>이름, 연락처, 사진은 받지 않습니다. 나이와 그 하루를 만든 조건은 이 ${HERE} 안에서만 씁니다.</p>
           ${free() ? "<p>적은 글 전체와 나의 모습, 때와 곳을 AI 영상 서비스(힉스필드)로 보내 영상을 만듭니다. 이름처럼 누구인지 알 수 있는 말은 빼 주세요.</p>" : `<p>나의 모습, 때와 곳, 하던 일, 손에 든 것은 AI 영상 서비스(힉스필드)로 보내 영상을 만듭니다.</p>
           <p>마음에 걸린 일은 우리 서버에서 영상의 분위기를 고르는 데만 쓰고, AI 영상 서비스로 보내지 않습니다.</p>`}
           <p>전시를 운영하는 기획자는 관리 화면에서 적은 문장을 볼 수 있습니다.</p>
@@ -302,24 +358,29 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     ta.focus(); ta.setSelectionRange(v.length, v.length); ta.scrollTop = ta.scrollHeight;
   }
   function setPart(p) {
-    const t = TIMES.find((x) => x[0] === p)[1];
-    draft.part = p; draft.time = t || nowTime();
+    const t = p === WHOLE ? "" : (TIMES.find((x) => x[0] === p) || [p, p])[1];                  // 밤을 고르면 밤까지만 적고, 시각은 직접 적을 때만 넣는다
+    draft.part = p; draft.time = p === "지금" ? nowTime() : /^\d/.test(p) ? p : "";
     // 오늘 아직 오지 않은 시각을 고르면 어제의 일로 본다
     draft.date = t && t > nowTime() ? iso(new Date(new Date(`${today}T12:00:00`).getTime() - 864e5)) : today;
     if (draft.date < "2026-01-01") draft.date = "2026-01-01";
   }
   function readStory() {                           // 글을 다 쓰고 넘어갈 때 때와 곳을 미리 고른다. 직접 고른 값은 건드리지 않는다
     if (!draft.chose) {
-      const p = /(^|\s)지금/.test(draft.story) ? "" : guessPart(draft.story), now = partOf(hm(nowTime())[0]);
-      draft.guessed = p && p !== now ? p : "";
-      setPart(draft.guessed || "지금");
+      const { whole, time, part } = whenIn(draft.story);
+      const tell = (x) => `글에 나온 말을 보고 ${x}${josaRo(x)} 골라 두었습니다. 다르면 바꿔 주세요.`;
+      if (whole) { draft.tip = "글에 때가 여럿 나와서 날짜만 적어 두었습니다. 다르면 바꿔 주세요."; setPart(WHOLE); }
+      else if (time) { draft.tip = tell(clockKo(time)); setPart(time); draft.part = ""; }
+      else if (part) { draft.tip = tell(part); setPart(part); }
+      else if (/(^|[.!?…\n]\s*)지금 /.test(draft.story)) { draft.tip = ""; setPart("지금"); }      // 지금은, 지금까지는 적는 순간이 아니다
+      else { draft.tip = "글에 때가 없어서 날짜만 적어 두었습니다. 넣고 싶으면 골라 주세요."; setPart(WHOLE); }
     }
     if (!draft.place) draft.place = guessPlace(draft.story);
   }
   const rewind = () => { if (open && depth > 1) { skip = true; history.go(1 - depth); depth = 1; } };          // 질문마다 쌓인 뒤로 가기를 지운다
   function swap(how) {
     if (how === "free" && !draft.story.trim() && (draft.place || draft.doing)) draft.story = toStory(draft).slice(0, STORY_MAX);
-    if (how === "free" && draft.part !== "지금") draft.chose = true;
+    if (how === "free" && ![WHOLE, "지금"].includes(draft.part)) draft.chose = true;
+    if (how === "guide" && !draft.chose) setPart("지금");
     draft.how = how; step = 0; rewind(); save(); renderWrite(true);
   }
 
@@ -443,10 +504,10 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   function submit() {
     const said = free() ? { story: scrubStory(draft.story), place: wantsVideo() ? noE(scrub(draft.place)) : "", doing: "", hold: "", worry: "" }
       : { place: noE(scrub(draft.place)), doing: scrub(draft.doing), hold: scrub(draft.hold), worry: scrub(draft.worry) };
-    const rec = { id: Date.now(), date: draft.date, time: draft.time, ...said,
-      age: draft.age, appearance: wantsVideo() ? scrub(draft.look) : "", consent: wantsVideo() && draft.publish === true };
+    const rec = { id: Date.now(), date: draft.date, time: draft.time, part: partKo(draft), ...said,
+      age: draft.age, cond: scrub(draft.cond), appearance: wantsVideo() ? scrub(draft.look) : "", consent: wantsVideo() && draft.publish === true };
     const m = matchDay(rec, lines);
-    rec.lineId = m.line.id; rec.why = m.why;
+    rec.lineId = m.line.id; rec.why = m.why; rec.same = needsCare(rec) ? null : ageLine(rec.age, data.works, m.line);
     const list = readMine().filter((x) => x.id !== replacing);
     replacing = null;
     list.unshift(rec);
@@ -464,7 +525,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
   async function requestVideo(rec) {
     const set = (v) => { rec.video = v; updateMine(rec); paintVideo(rec); onState(api_.state()); };
     set({ status: "sending" });
-    const body = { story: rec.story || "", device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_date: rec.date, day_time: rec.time, place: rec.place, doing: rec.doing,
+    const body = { story: rec.story || "", device_id: deviceId(), code: entryCode(), appearance: rec.appearance, day_date: rec.date, day_time: rec.time || (TIMES.find((x) => x[0] === rec.part) || [])[1] || "12:00", place: rec.place, doing: rec.doing,
       holding: rec.hold === "빈손" ? "" : rec.hold, worry: rec.worry, line_id: rec.lineId, consent_public: !!rec.consent };
     for (let i = 0; i < 9; i++) {                                        // 서버가 쉬고 있으면 약 1분 걸려 깨어난다
       try { set(await api("/requests", body)); await loadSeats(); onState(api_.state()); poll(rec); return; }
@@ -494,12 +555,12 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     root.innerHTML = `<div class="w r">
       <div class="w-top"><button type="button" class="round only-sheet" data-act="close" aria-label="닫기">${ICON.close}</button></div>
       <div class="r-video" id="r-video" hidden></div>
-      <article class="card" id="card" tabindex="-1"><div id="card-ms"></div><p class="sr">${esc(plainDay(rec))}</p>
+      ${needsCare(rec) ? careHTML : ""}<article class="card" id="card" tabindex="-1"><div id="card-ms"></div><p class="sr">${esc(plainDay(rec))}</p>
         <div class="card-pair">${pairHTML(l)}
-          <dl><div><dt>닮은 점</dt><dd>${esc(rec.why.join(", "))}</dd></div><div><dt>다른 조건</dt><dd>${esc(l.diff)} <span class="src">(${esc(l.diffSrc)})</span></dd></div></dl></div></article>
+          <dl>${rec.why.length ? `<div><dt>닮은 점</dt><dd>${esc(rec.why.join(", "))}</dd></div>` : ""}${rec.same ? `<div><dt>${esc(rec.same[0])}</dt><dd>${esc(rec.same[1])}</dd></div>` : ""}<div><dt>${esc(l.person)}의 조건</dt><dd>${esc(l.diff)} <span class="src">(${esc(l.diffSrc)})</span></dd></div>${rec.cond ? `<div><dt>나의 조건</dt><dd>${esc(rec.cond)}</dd></div>` : ""}</dl></div></article>
       <div class="r-actions"><button type="button" class="btn ink" data-act="save">카드를 이미지로 저장</button>
         ${w && w.video ? `<button type="button" class="btn line" data-act="person" data-id="${esc(w.id)}">${esc(l.person)}의 하루 보기</button>` : ""}</div>
-      <p class="hint" id="card-note" role="status">${rec.stored ? `카드는 이 ${HERE}에 남아 있습니다.` : ""}${rec.worry ? " 저장한 이미지에는 마음에 걸린 일도 적혀 있습니다." : ""}</p>
+      <p class="hint" id="card-note" role="status">${rec.stored ? `카드는 이 ${HERE}에 남아 있습니다.` : ""}${rec.worry || rec.cond ? " 저장한 이미지에는 적은 내용이 모두 들어 있습니다." : ""}</p>
       <div class="r-list" id="r-list"></div>
       <p class="after">${(rec.video || rec.appearance) && API_BASE ? "" : '<button type="button" class="link" data-act="rewrite">이 하루 고쳐 적기</button>'}<button type="button" class="link" data-act="again">하루 하나 더 적기</button></p></div>`;
     drawCard();
@@ -529,7 +590,7 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     const list = readMine().filter((r) => r.id !== current.id), box = $("r-list");
     box.innerHTML = list.length ? `<h3>이 ${HERE}에 남긴 다른 하루</h3><ul>${list.map((r) => {
       const l = lines.find((x) => x.id === r.lineId);
-      return `<li><button type="button" class="r-open" data-act="open" data-id="${r.id}"><b>${esc(clock(r.time))} ${esc(headline(r))}</b><span>${esc(dateKo(r.date))}${l ? `, ${esc(l.person)}의 하루와 가까움` : ""}</span></button><button type="button" class="link" data-act="drop" data-id="${r.id}">지우기</button></li>`;
+      return `<li><button type="button" class="r-open" data-act="open" data-id="${r.id}"><b>${esc(`${r.time ? `${clock(r.time)} ` : partKo(r) ? `${partKo(r)} ` : ""}${headline(r)}`)}</b><span>${esc(dateKo(r.date))}${l ? `, ${esc(l.person)}의 하루와 가까움` : ""}</span></button><button type="button" class="link" data-act="drop" data-id="${r.id}">지우기</button></li>`;
     }).join("")}</ul>` : "";
   }
   async function act(a, b) {
@@ -543,9 +604,9 @@ function Paper(root, { data, lines, onState = () => {}, onWatch }) {
     if (a === "watch") { if (open) api_.close(); onWatch(); }
     if (a === "resend") requestVideo(current);
     if (a === "fix" || a === "again" || a === "rewrite") {
-      if (a === "again") { replacing = null; draft = { ...fresh(), how: draft.how, age: draft.age, look: draft.look, card: draft.card }; }
+      if (a === "again") { replacing = null; draft = { ...fresh(), how: draft.how, age: draft.age, look: draft.look, card: draft.card }; if (!free()) setPart("지금"); }
       else replacing = current.id;                 // 고쳐 적거나 만들지 못한 기록은 새로 적은 하루로 바꾼다
-      if (a === "rewrite" || (a === "fix" && current.story)) draft = { ...fresh(), story: current.story || toStory(current).slice(0, STORY_MAX), chose: true, part: "", date: current.date, time: current.time, place: current.place || "", age: current.age, look: current.appearance || draft.look, card: a === "rewrite" && draft.card };
+      if (a === "rewrite" || (a === "fix" && current.story)) draft = { ...fresh(), story: current.story || toStory(current).slice(0, STORY_MAX), chose: true, part: current.time ? "" : current.part || WHOLE, date: current.date, time: current.time, place: current.place || "", age: current.age, cond: current.cond || "", look: current.appearance || draft.look, card: a === "rewrite" && draft.card };
       mode = "write"; step = a === "fix" && !free() ? steps().indexOf("doing") : a === "again" && !free() ? 1 : 0; save(); renderWrite(true);
     }
     if (a === "open") { const r = readMine().find((x) => x.id === Number(b.dataset.id)); if (r) { r.stored = true; show(r); } }
@@ -635,17 +696,23 @@ async function saveCardImage(rec, l) {
     const cell = IN / cols, gapY = Math.round(cell * 0.24), cells = layCells(dayParts(rec, ""), cols), rows = cells.length / cols, ops = [];
     let y = 168;
     ops.push({ ms: cells, cols, cell, gapY, y });
-    y += rows * cell + (rows - 1) * gapY + 62;
+    y += rows * cell + (rows - 1) * gapY + 76;
     const add = (t, font, color, lh, x = X) => { for (const ln of wrap(t, font, IN - (x - X))) { ops.push({ t: ln, font, color, x, y }); y += lh; } };
-    add("가장 가까운 소설 속 하루", `500 26px ${SANS}`, BLUE, 44);
-    add(who, `600 34px ${SERIF}`, INK, 62);
+    add("가장 가까운 소설 속 하루", `500 26px ${SANS}`, BLUE, 48);
+    add(who, `600 34px ${SERIF}`, INK, 68);
     add(l.quote, `600 ${q}px ${SERIF}`, INK, Math.round(q * 1.68));
     y += 12;
     add(`원문: ${l.src}`, `400 23px ${SANS}`, INK2, 40);
     y += 18;
-    add(`닮은 점  ${rec.why.join(", ")}`, `400 27px ${SANS}`, INK, 42);
-    add(`다른 조건  ${l.diff}`, `400 27px ${SANS}`, INK, 42);
-    add(`출처: ${l.diffSrc}`, `400 22px ${SANS}`, INK2, 34);
+    const pair = (k, v) => {                                             // 이름표는 왼쪽에, 글은 오른쪽에 가지런히
+      ops.push({ t: k, font: `600 25px ${SANS}`, color: BLUE, x: X, y });
+      add(v, `400 27px ${SANS}`, INK, 42, X + 196);
+    };
+    if (rec.why.length) pair("닮은 점", rec.why.join(", "));
+    if (rec.same) pair(rec.same[0], rec.same[1]);
+    y += 6; pair(`${l.person}의 조건`, l.diff);
+    add(`출처: ${l.diffSrc}`, `400 21px ${SANS}`, INK2, 40, X + 196);
+    if (rec.cond) { y += 4; pair("나의 조건", rec.cond); }
     return { ops, y };
   };
   let p, H = 1350;
