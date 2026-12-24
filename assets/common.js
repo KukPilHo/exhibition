@@ -156,12 +156,13 @@ const frameHTML = ({ still, when, at, pages = [], subs = [], mine, voice }) => `
 // 글을 문장으로 나눈다. 3.5시간처럼 띄지 않은 점에서는 나누지 않는다
 const sentences = (text) => String(text || "").split(/\n+/).flatMap((p) => p.replace(/\s+/g, " ").trim().match(/[^.!?…]+(?:[.!?…]+(?=[^\s.!?…])[^.!?…]+)*[.!?…]*/g) || []).map((s) => s.trim()).filter(Boolean);
 // 두 줄 자막은 길이가 비슷하게, 되도록 쉼표 뒤에서 나눈다 (한 낱말만 아랫줄로 떨어지지 않게)
+const LEANS_ON = /(^|\s)(이|그|저|한|두|세|네|첫|몇|못|안|더|또|내|제|새|각)$/;       // 뒷말에 붙는 짧은 말(세 번째, 이 전시, 못 갔다)에서는 줄을 끊지 않는다
 function evenLines(lines, per) {
   if (lines.length !== 2) return lines;
   const words = lines.join(" ").split(" ");
   let best = lines, low = Infinity;
   for (let i = 1; i < words.length; i++) {
-    const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), cost = Math.max(a.length, b.length) - (/[,，]$/.test(a) ? 5 : 0);
+    const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), cost = Math.max(a.length, b.length) - (/[,，]$/.test(a) ? 5 : 0) + (LEANS_ON.test(a) ? 8 : 0);
     if (Math.max(a.length, b.length) <= per && cost < low) { low = cost; best = [a, b]; }
   }
   return best;
