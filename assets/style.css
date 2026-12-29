@@ -507,3 +507,5 @@ svg { display: block; }
 .toc { margin-top: 12px; } .toc li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--hair); }
 .toc b { font: 600 16px/1.5 var(--serif); color: var(--inkblue); } .toc strong { display: block; font: 600 17px/1.5 var(--serif); } .toc em { margin-left: 10px; font: 600 14px/1.5 var(--sans); color: var(--inkblue); } .toc span { font-size: 14px; color: var(--ink-2); }
 .about .foot { color: var(--ink-2); } .foot a { text-underline-offset: 3px; }
+.essay-by { margin-top: 16px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+#curator + .essay { border-top: 1px solid var(--hair); }
